@@ -103,11 +103,15 @@ class OpenAICompatClient:
         }
         if json_mode:
             payload["response_format"] = {"type": "json_object"}
-        headers = {"content-type": "application/json", "user-agent": "medguard-eval/0.1 (+https://github.com)"}
+        headers = {"content-type": "application/json", "accept": "application/json", "user-agent": "medguard-eval/0.1"}
         if self.api_key:
             headers["authorization"] = f"Bearer {self.api_key}"
         r = _post_with_retry(self.http, f"{self.base_url}/chat/completions", headers=headers, payload=payload)
-        data = r.json()
+        try:
+            data = r.json()
+        except ValueError as exc:
+            ctype = r.headers.get("content-type", "?")
+            raise RuntimeError(f"non-JSON response: HTTP {r.status_code}, {ctype}, body starts {r.text[:160]!r}") from exc
         text = data["choices"][0]["message"].get("content") or ""
         usage = data.get("usage") or {}
         return LLMResponse(

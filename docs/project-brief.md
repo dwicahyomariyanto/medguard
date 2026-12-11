@@ -11,7 +11,7 @@
 ## Definition of done
 
 - [x] Eval set frozen (version + SHA-256) before tuning: v1 (200 cases, 11 trap types) and golden (15 hand-written)
-- [ ] B0–B4 run on the same set with a real LLM; results and cost in the experiment log *(Phase 2: request files run on GitHub Actions)*
+- [x] B0–B4 run on the same set with a real LLM (qwen2.5:3b, 63 cases); results in the experiment log
 - [x] Error analysis per category (`docs/error-analysis.md`)
 - [ ] API deployed at a public HTTPS URL *(after the repo phases)*
 - [ ] API key auth, rate limit, health check, role/marking/purpose access control *(Phase 3)*

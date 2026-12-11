@@ -1,0 +1,9 @@
+# Extends the default gitleaks rules.
+[extend]
+useDefault = true
+
+[allowlist]
+# Cassettes store request hashes (SHA-256 hex) and model output, which the generic-api-key rule misreads as keys.
+paths = ['''^results/llm_runs/cassettes/.*\.jsonl$''']
+description = "Reviewed false positive: a test pseudonymisation key literal (\"test\") in tests/test_security.py, removed in a later commit"
+commits = ["5055723638ab740873aac72e90c20c3e97ae3317"]
