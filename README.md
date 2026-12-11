@@ -117,6 +117,7 @@ Hypothesis from the [project brief](docs/project-brief.md): B4 keeps unsupported
 | 5 | `phase-5/demo` | web demo: pick a case, see what the LLM wrote and what the verifier let through | merged |
 | 6 | `phase-6/unit-conflicts-to-review` | unit conflicts named for review instead of withheld; coverage metric | merged |
 | 7 | `phase-7/deploy-hf-space` | public demo on a Hugging Face static Space, deployed from `main` after CI | merged |
+| 9 | `phase-9/fhir-server` | record read from a FHIR server (HAPI FHIR in CI); parity with request bundles | this PR |
 | later | — | production deployment with real EHR integration (Cloud Run, EU region; workflow ready, manual) | not planned yet |
 
 ## Quick start
