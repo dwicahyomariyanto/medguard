@@ -33,7 +33,7 @@ from medguard.ontology import (
     Verdict,
 )
 from medguard.redact import redact
-from medguard.units import find_doses, frequency_phrase
+from medguard.units import dimension, find_doses, frequency_per_day, frequency_phrase
 from medguard.verifier import OntologyVerifier, StringVerifier, Verifier
 
 VARIANTS = ("B0", "B1", "B2", "B3", "B4")
@@ -95,15 +95,19 @@ def parse_extraction(text: str, note: ClinicalNote) -> tuple[list[ExtractedClaim
         idx = note.text.lower().find(quote.lower()) if quote else -1
         evidence = EvidenceSpan(note_id=note.id, start=idx, end=idx + len(quote), quote=quote) if quote else None
         status = MedStatus.STOPPED if str(med.get("status", "active")).lower().startswith("stop") else MedStatus.ACTIVE
+        unit = str(med["dose_unit"]) if med.get("dose_unit") else None
+        frequency = med.get("frequency")
+        if unit and dimension(unit) is None and frequency_per_day(unit):
+            frequency, unit = frequency or unit, None  # model wrote "daily" as the unit
         claims.append(
             ExtractedClaim(
                 id=uuid.uuid4().hex[:12],
                 patient_id=note.patient_id,
                 drug=str(med["drug"]),
                 dose_value=_to_float(med.get("dose_value")),
-                dose_unit=(str(med["dose_unit"]) if med.get("dose_unit") else None),
+                dose_unit=unit,
                 route=med.get("route"),
-                frequency=med.get("frequency"),
+                frequency=frequency,
                 status=status,
                 evidence=evidence,
             )

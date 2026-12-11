@@ -174,3 +174,54 @@ def test_negation_does_not_cross_a_comma(lex, record):
         evidence=EvidenceSpan(start=0, end=len(text), quote=text),
     )
     assert OntologyVerifier(lex).verify([c], record, n)[0].verdict == Verdict.SUPPORTED
+
+
+def test_stitched_quote_with_list_header_is_accepted_but_paraphrase_is_not(lex, record):
+    from medguard.ontology import ClinicalNote, EvidenceSpan, ExtractedClaim
+
+    text = "Current meds: glipizide 5 mg daily; metformin 500 mg BID; lisinopril 10 mg daily"
+    n = ClinicalNote(id="n", patient_id="p1", text=text)
+
+    def mk(quote):
+        return ExtractedClaim(
+            id="m",
+            patient_id="p1",
+            drug="metformin",
+            dose_value=500,
+            dose_unit="mg",
+            evidence=EvidenceSpan(start=-1, end=-1, quote=quote),
+        )
+
+    ok = OntologyVerifier(lex).verify([mk("Current meds: metformin 500 mg BID")], record, n)[0]
+    assert ok.verdict == Verdict.SUPPORTED and ok.evidence.quote == "metformin 500 mg BID"
+    bad = OntologyVerifier(lex).verify([mk("Taking metformin 500 mg BID")], record, n)[0]
+    assert bad.verdict == Verdict.BLOCKED and bad.reasons == ["no_evidence"]
+
+
+def test_missing_unit_is_taken_from_record_only_when_the_number_matches(lex, record):
+    from medguard.ontology import ClinicalNote, EvidenceSpan, ExtractedClaim
+
+    def run(value):
+        text = f"Glucophage {value} BID"
+        n = ClinicalNote(id="n", patient_id="p1", text=text)
+        c = ExtractedClaim(
+            id="m",
+            patient_id="p1",
+            drug="Glucophage",
+            dose_value=value,
+            dose_unit=None,
+            evidence=EvidenceSpan(start=0, end=len(text), quote=text),
+        )
+        return OntologyVerifier(lex).verify([c], record, n)[0]
+
+    same = run(500)
+    assert same.verdict == Verdict.SUPPORTED and same.dose_unit == "mg" and "unit_taken_from_record" in same.reasons
+    assert run(1000).verdict == Verdict.ESCALATE
+
+
+def test_frequency_written_as_unit_is_moved(note):
+    from medguard.pipeline import parse_extraction
+
+    text = '{"medications": [{"drug": "Synthroid", "dose_value": 50, "dose_unit": "daily", "evidence_quote": "Synthroid 50 mcg daily"}]}'
+    c = parse_extraction(text, note)[0][0]
+    assert c.dose_unit is None and c.frequency == "daily"
