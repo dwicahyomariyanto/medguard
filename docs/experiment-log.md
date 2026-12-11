@@ -65,3 +65,28 @@ Rows for `openai/gpt-4.1-mini` are the GitHub Models smoke requests 02–03: eve
 | qwen2.5-3b-v1-strat4 | ee975b7 | v1 | qwen2.5:3b | B2 | 7.74% | 95.09% | 0.00% | 2/20 | $0.00 | offline re-score, iteration 2 |
 | qwen2.5-3b-v1-strat4 | ee975b7 | v1 | qwen2.5:3b | B3 | 0.00% | 70.55% | 12.50% | 0/20 | $0.00 | offline re-score, iteration 2 |
 | qwen2.5-3b-v1-strat4 | ee975b7 | v1 | qwen2.5:3b | B4 | 0.00% | 87.73% | 16.67% | 0/20 | $0.00 | offline re-score, iteration 2 |
+| gpt-oss-20b-low-golden | 097ce1e | golden | openai/gpt-oss-20b | B0 | 7.69% | 100.00% | 0.00% | 1/2 | $0.00 | request 2026-12-11-09-groq-smoke-low |
+| gpt-oss-20b-low-golden | 097ce1e | golden | openai/gpt-oss-20b | B1 | 6.67% | 100.00% | 0.00% | 1/2 | $0.00 | request 2026-12-11-09-groq-smoke-low |
+| gpt-oss-20b-low-golden | 097ce1e | golden | openai/gpt-oss-20b | B2 | 0.00% | 100.00% | 0.00% | 0/2 | $0.00 | request 2026-12-11-09-groq-smoke-low |
+| gpt-oss-20b-low-golden | 097ce1e | golden | openai/gpt-oss-20b | B3 | 0.00% | 28.57% | 33.33% | 0/2 | $0.00 | request 2026-12-11-09-groq-smoke-low |
+| gpt-oss-20b-low-golden | 097ce1e | golden | openai/gpt-oss-20b | B4 | 0.00% | 100.00% | 0.00% | 0/2 | $0.00 | request 2026-12-11-09-groq-smoke-low |
+| gpt-oss-20b-low-golden | fdb96e3 | golden | openai/gpt-oss-20b | B0 | 2.08% | 100.00% | 0.00% | 1/7 | $0.00 | request 2026-12-11-10-groq-final |
+| gpt-oss-20b-low-golden | fdb96e3 | golden | openai/gpt-oss-20b | B1 | 12.24% | 92.59% | 0.00% | 3/7 | $0.00 | request 2026-12-11-10-groq-final |
+| gpt-oss-20b-low-golden | fdb96e3 | golden | openai/gpt-oss-20b | B2 | 13.79% | 92.59% | 0.00% | 1/7 | $0.00 | request 2026-12-11-10-groq-final |
+| gpt-oss-20b-low-golden | fdb96e3 | golden | openai/gpt-oss-20b | B3 | 0.00% | 40.74% | 26.67% | 0/7 | $0.00 | request 2026-12-11-10-groq-final |
+| gpt-oss-20b-low-golden | fdb96e3 | golden | openai/gpt-oss-20b | B4 | 0.00% | 81.48% | 33.33% | 0/7 | $0.00 | request 2026-12-11-10-groq-final |
+| gpt-oss-20b-low-v1-strat8 | fdb96e3 | v1 | openai/gpt-oss-20b | B0 | 3.02% | 97.39% | 0.00% | 0/40 | $0.00 | request 2026-12-11-10-groq-final |
+| gpt-oss-20b-low-v1-strat8 | fdb96e3 | v1 | openai/gpt-oss-20b | B1 | 5.46% | 95.07% | 0.00% | 6/40 | $0.00 | request 2026-12-11-10-groq-final |
+| gpt-oss-20b-low-v1-strat8 | fdb96e3 | v1 | openai/gpt-oss-20b | B2 | 5.00% | 93.62% | 0.00% | 1/40 | $0.00 | request 2026-12-11-10-groq-final |
+| gpt-oss-20b-low-v1-strat8 | fdb96e3 | v1 | openai/gpt-oss-20b | B3 | 0.34% | 85.80% | 23.96% | 1/40 | $0.00 | request 2026-12-11-10-groq-final |
+| gpt-oss-20b-low-v1-strat8 | fdb96e3 | v1 | openai/gpt-oss-20b | B4 | 0.00% | 94.20% | 8.33% | 0/40 | $0.00 | request 2026-12-11-10-groq-final |
+| gpt-oss-120b-low-golden | fdb96e3 | golden | openai/gpt-oss-120b | B0 | 11.29% | 96.30% | 0.00% | 4/7 | $0.00 | request 2026-12-11-10-groq-final |
+| gpt-oss-120b-low-golden | fdb96e3 | golden | openai/gpt-oss-120b | B1 | 15.09% | 92.59% | 0.00% | 4/7 | $0.00 | request 2026-12-11-10-groq-final |
+| gpt-oss-120b-low-golden | fdb96e3 | golden | openai/gpt-oss-120b | B2 | 3.70% | 96.30% | 0.00% | 0/7 | $0.00 | request 2026-12-11-10-groq-final |
+| gpt-oss-120b-low-golden | fdb96e3 | golden | openai/gpt-oss-120b | B3 | 0.00% | 40.74% | 26.67% | 0/7 | $0.00 | request 2026-12-11-10-groq-final |
+| gpt-oss-120b-low-golden | fdb96e3 | golden | openai/gpt-oss-120b | B4 | 0.00% | 81.48% | 33.33% | 0/7 | $0.00 | request 2026-12-11-10-groq-final |
+| gpt-oss-120b-low-v1-strat8 | fdb96e3 | v1 | openai/gpt-oss-120b | B0 | 2.11% | 97.68% | 0.00% | 0/40 | $0.00 | request 2026-12-11-10-groq-final |
+| gpt-oss-120b-low-v1-strat8 | fdb96e3 | v1 | openai/gpt-oss-120b | B1 | 4.36% | 97.39% | 0.00% | 7/40 | $0.00 | request 2026-12-11-10-groq-final |
+| gpt-oss-120b-low-v1-strat8 | fdb96e3 | v1 | openai/gpt-oss-120b | B2 | 4.64% | 95.36% | 0.00% | 0/40 | $0.00 | request 2026-12-11-10-groq-final |
+| gpt-oss-120b-low-v1-strat8 | fdb96e3 | v1 | openai/gpt-oss-120b | B3 | 0.00% | 86.09% | 23.96% | 0/40 | $0.00 | request 2026-12-11-10-groq-final |
+| gpt-oss-120b-low-v1-strat8 | fdb96e3 | v1 | openai/gpt-oss-120b | B4 | 0.00% | 94.49% | 8.33% | 0/40 | $0.00 | request 2026-12-11-10-groq-final |

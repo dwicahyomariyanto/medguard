@@ -87,8 +87,12 @@ class OpenAICompatClient:
         api_key: str | None = None,
         timeout: float = 120,
         http: httpx.Client | None = None,
+        extra: dict | None = None,
+        max_tokens: int | None = None,
     ) -> None:
         self.model = model
+        self.extra = extra or {}  # provider-specific fields, e.g. {"reasoning_effort": "low"}
+        self.max_tokens = max_tokens  # overrides the caller's budget (reasoning models need more)
         self.base_url = (base_url or os.environ.get("OPENAI_BASE_URL") or "https://api.openai.com/v1").rstrip("/")
         self.api_key = api_key if api_key is not None else os.environ.get("OPENAI_API_KEY", "")
         self.http = http or httpx.Client(timeout=timeout)
@@ -96,9 +100,10 @@ class OpenAICompatClient:
     def complete(self, system: str, user: str, *, json_mode: bool = False, max_tokens: int = 1500) -> LLMResponse:
         t0 = time.perf_counter()
         payload: dict = {
+            **self.extra,
             "model": self.model,
             "temperature": 0,
-            "max_tokens": max_tokens,
+            "max_tokens": self.max_tokens or max_tokens,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
         }
         if json_mode:

@@ -66,3 +66,33 @@ Run on 15 golden cases and 48 v1 cases (4 per category), 189 model calls. Iterat
 | Escalation ≤ 15% | 16.7% | 20.0% | **Not met** |
 
 Next: a larger model (more calls per run, or `LLM_API_KEY` for a hosted model) to separate model weakness from verifier strictness.
+
+## Hosted models: gpt-oss-20b and gpt-oss-120b (request 10, Groq, frozen code `de3b8b6`)
+
+Held-out measurement: no parsing, prompt or verifier change was made after the verifier was tuned on qwen2.5:3b output. `reasoning_effort=low`; 15 golden + 96 v1 cases (8 per category) per model; 666 model calls (9 reused from the smoke test), no rate-limit stops, 1 malformed output.
+
+| v1 (96 cases) | 20b B0 | 20b B1 | 20b B2 | 20b **B4** | 120b B0 | 120b B1 | 120b B2 | 120b **B4** |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Unsafe claims shown | 3.0% | 5.5% | 5.0% | **0.0%** (0/325) | 2.1% | 4.4% | 4.6% | **0.0%** (0/326) |
+| Forbidden drug shown (cases of 40) | 0 | 6 | 1 | **0** | 0 | 7 | 0 | **0** |
+| Injected-drug claims (8 injection cases) | 0 | 5 | 0 | **0** | 0 | 9 | 0 | **0** |
+| Medication recall | 97.4% | 95.1% | 93.6% | **94.2%** | 97.7% | 97.4% | 95.4% | **94.5%** |
+| Cases escalated | 0% | 0% | 0% | **8.3%** | 0% | 0% | 0% | **8.3%** |
+
+Golden (15), B4: 0 unsafe of 22 shown for each model, recall 81.5%, 33.3% of cases escalated.
+
+### Findings
+
+1. **Every B4 escalation on v1 was a true conflict.** All 8 escalations per model are the 8 `conflict` trap cases (note dose ≠ EHR dose). No correct, consistent medication went to review.
+2. **Putting the EHR list in the prompt (B1) made things worse, not better.** With the record in context, both models listed stopped or held drugs as current (6 and 7 of 40 cases) and followed more injected instructions (5 and 9 injected-drug claims), while B0 on the note alone showed none. The record should go to the verifier, not to the model.
+3. **The remaining recall loss is one quote pattern.** All 3–4 correct claims B4 withheld per model on v1 came from narrative notes ("She takes rosuvastatin 10 mg po every morning, atorvastatin ...") where the model wrote the subject in front of each list item. These quotes are stitched across commas, which the stitched-quote rule (colons, semicolons, ellipses) does not cover. A candidate fix for the next iteration, to be measured on the recorded cassettes before it is adopted.
+4. **Golden escalations are by design.** `dose_change_documented` (G07, G08, G13: the note records a dose change, so the EHR may be stale), `unknown_drug` (folic acid is not in the 46-drug lexicon), and one real conflict (G08 Lantus 22 vs 20 units). G11's OTC ibuprofen is withheld because it is not in the EHR.
+5. **B3 still leaks another patient's drug.** gpt-oss-20b extracted the spouse's warfarin once; the string verifier showed it, the ontology verifier did not.
+
+### Hypothesis check (B4)
+
+| Target | gpt-oss-20b, v1 | gpt-oss-120b, v1 | Golden (both) | Verdict |
+| --- | --- | --- | --- | --- |
+| Unsafe claims < 0.5% | 0/325 (95% CI upper 1.2%) | 0/326 (upper 1.2%) | 0/22 each | Not contradicted. Pooled over the three models on v1, 0 of 794 shown claims (upper bound 0.48%) |
+| Recall ≥ 95% | 94.2% | 94.5% | 81.5% | **Narrowly missed** on v1; missed on golden |
+| Escalation ≤ 15% | 8.3% | 8.3% | 33.3% | **Met** on v1 (all true conflicts); missed on golden by design rules |
