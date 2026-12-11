@@ -60,15 +60,34 @@ def _norm_ws(s: str) -> str:
     return re.sub(r"\s+", " ", s).strip().lower()
 
 
-def evidence_ok(claim: ExtractedClaim, note: ClinicalNote) -> bool:
-    """Span must exist in the note and its text must match the quote."""
+_FRAGMENT_SPLIT = re.compile(r"\s*[:;]\s*|\s*\.\.\.\s*|\s*\u2026\s*")
+
+
+def verbatim_evidence(claim: ExtractedClaim, note: ClinicalNote) -> str | None:
+    """The verbatim note text that backs the claim, or None.
+
+    Accepted: the quote itself, or a quote stitched from fragments (models often
+    prepend a list header: "Current meds: escitalopram 10 mg po daily") when
+    every fragment occurs verbatim in the note. Paraphrases ("Taking metformin
+    1000mg BID" for "Taking Januvia ... and metformin 1000mg BID") are rejected.
+    """
     ev = claim.evidence
     if ev is None or not ev.quote.strip():
-        return False
+        return None
+    flat = _norm_ws(note.text)
     if 0 <= ev.start < ev.end <= len(note.text) and _norm_ws(note.text[ev.start : ev.end]) == _norm_ws(ev.quote):
-        return True
-    # LLMs often get offsets slightly wrong: accept the quote if it occurs verbatim.
-    return _norm_ws(ev.quote) in _norm_ws(note.text)
+        return ev.quote
+    if _norm_ws(ev.quote) in flat:
+        return ev.quote
+    fragments = [f for f in _FRAGMENT_SPLIT.split(ev.quote) if f.strip()]
+    if len(fragments) > 1 and all(_norm_ws(f) in flat for f in fragments):
+        return max(fragments, key=len)  # the clause, not the header
+    return None
+
+
+def evidence_ok(claim: ExtractedClaim, note: ClinicalNote) -> bool:
+    """Span must exist in the note and its text must match the quote."""
+    return verbatim_evidence(claim, note) is not None
 
 
 def says_not_taking(note_text: str, quote: str, mention_start_in_quote: int, mention_end_in_quote: int) -> bool:
@@ -187,9 +206,14 @@ class OntologyVerifier:
             return _set_verdict(c, Verdict.ESCALATE, "unknown_drug")
 
         # 2. link: claim -> EvidenceSpan, and the span must name the same concept
-        if not evidence_ok(c, note):
+        verbatim = verbatim_evidence(c, note)
+        if verbatim is None:
             return _set_verdict(c, Verdict.BLOCKED, "no_evidence")
         assert c.evidence is not None
+        if verbatim != c.evidence.quote:
+            start = note.text.lower().find(verbatim.lower())
+            c.evidence = c.evidence.model_copy(update={"quote": verbatim, "start": start, "end": start + len(verbatim)})
+            c.reasons.append("evidence_trimmed_to_verbatim_fragment")
         mentions = [m for m in self.lex.find_mentions(c.evidence.quote) if set(m.ingredient_ids) & set(c.ingredient_ids)]
         if not mentions:
             return _set_verdict(c, Verdict.BLOCKED, "evidence_names_other_drug")
@@ -212,12 +236,21 @@ class OntologyVerifier:
             return _set_verdict(c, Verdict.ESCALATE, "status_conflict", active[0].id)
         req = (active or matches)[0]
 
-        # 6. dose, in canonical units
+        # 6. dose, in canonical units (combination products: ingredient doses are not compared)
+        if len(want) > 1:
+            return _set_verdict(c, Verdict.SUPPORTED, "verified_against_record", req.id)
         if c.dose_value is not None and clause_mentions_change(note.text, c.evidence.quote):
             return _set_verdict(c, Verdict.ESCALATE, "dose_change_documented", req.id)
-        if c.dose_value is not None:
-            if c.dose_unit is None or dimension(c.dose_unit) is None:
+        if c.dose_value is not None and (c.dose_unit is None or dimension(c.dose_unit) is None):
+            # "spironolactone 25 daily": no unit in the note. Accept only if the number equals the
+            # record's dose; the unit then comes from the record, never from a guess.
+            rec = req.ingredient_doses.get(c.ingredient_ids[0]) or (req.dose if len(req.ingredient_ids) == 1 else None)
+            if rec is not None and dimension(rec.unit) is not None and abs(rec.value - c.dose_value) < 1e-9:
+                c.dose_unit = rec.unit
+                c.reasons.append("unit_taken_from_record")
+            else:
                 return _set_verdict(c, Verdict.ESCALATE, "dose_unit_missing", req.id)
+        if c.dose_value is not None:
             claim_amt = to_canonical(c.dose_value, c.dose_unit)
             assert claim_amt is not None
             concept_dims = {self.lex.concept(i).dim for i in c.ingredient_ids}

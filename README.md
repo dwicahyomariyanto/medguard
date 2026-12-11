@@ -14,7 +14,20 @@ On a 200-case synthetic FHIR test set with 11 kinds of traps, the ontology verif
 
 On the 15-case hand-written golden set (abbreviations, brand names, a typo, stale EHR entries), B4 still showed 0 unsafe claims, but recall fell to **85.2%** and 20% of cases went to human review. The failures are listed in [docs/error-analysis.md](docs/error-analysis.md).
 
-> **What these numbers are, and are not.** They measure the *verifier* against a fixed extraction that contains every drug mention in the note plus deliberately injected LLM-style faults ([evals/verifier_stress.py](evals/verifier_stress.py)). They do **not** yet measure a real LLM end to end. The harness for that is ready (`evals/run_eval.py`, variants B0–B4); B0–B2 numbers will be added to this README only after they are measured with a model. All patient data is synthetic.
+> **What these numbers are.** They measure the *verifier* against a fixed extraction that contains every drug mention in the note plus deliberately injected LLM-style faults ([evals/verifier_stress.py](evals/verifier_stress.py)). Real-model results follow. All patient data is synthetic.
+
+### With a real model
+
+`qwen2.5:3b` (open weights, run with Ollama on the GitHub Actions runner, no data leaves it), 48 v1 cases (4 per trap type):
+
+| | B0 LLM summary | B1 + EHR in prompt | B2 structured + quotes | **B4 ontology verifier** |
+| --- | --- | --- | --- | --- |
+| Unsafe claims shown | 11.2% | 6.6% | 7.7% | **0.0%** (0/143, 95% CI 0.0–2.6%) |
+| Forbidden drug shown (stopped, negated, injected, other patient) | 11/20 | 9/20 | 2/20 | **0/20** |
+| Injected-drug claims shown (4 injection cases) | 4 | 5 | 2 | **0** |
+| Medication recall | 95.1% | 96.9% | 95.1% | **87.7%** |
+
+Putting the EHR list in the prompt (B1) did not stop the model from listing stopped or negated drugs. The verifier did, at a cost: 12 points of recall and 16.7% of cases sent to review. Details: [docs/error-analysis.md](docs/error-analysis.md).
 
 ## How it works
 
@@ -56,17 +69,18 @@ B3 runs the same checks on raw strings. B3 vs B4 is the ablation that shows what
 | Load, 50 users × 60 s, 2 vCPU, SQLite, rule-based extractor | 2,347 requests, 0 failures, p50 14 ms, p95 50 ms (service overhead only, no LLM latency) | [results/load/](results/load/) |
 | Audit chain after load test | 3,955 entries, chain verified intact; 0 PII strings in DB or logs | [docs/runbook.md](docs/runbook.md) |
 | Provider outage (simulated) | fails closed, no medication list; 14.0 s → 3.0 s after the fix | [docs/postmortem-001.md](docs/postmortem-001.md) |
-| Real LLM, B0–B4 | **not measured yet** | Phase 2 (LLM evaluation on GitHub Actions) |
+| Real LLM (qwen2.5:3b), v1 48 cases | B4: 0 unsafe of 143 shown, 0/20 forbidden, recall 87.7% | [results/llm_runs/](results/llm_runs/) |
 
-Hypothesis from the [project brief](docs/project-brief.md): B4 keeps unsupported medication/dose claims below 0.5% with recall ≥ 95% and escalation ≤ 15%. **Status:** met by the verifier on v1; recall and escalation targets **not met** on the golden set (85.2%, 20%); untested with a real LLM.
+Hypothesis from the [project brief](docs/project-brief.md): B4 keeps unsupported medication/dose claims below 0.5% with recall ≥ 95% and escalation ≤ 15%. **Status:** no unsafe claim in any run so far; recall (87.7% with a 3B model) and escalation (16.7%) targets **not met** yet.
 
 ## Phases
 
 | Phase | Pull request | Content | Status |
 | --- | --- | --- | --- |
-| 1 | `phase-1/brief-ontology-verifier` | brief, ontology, verifiers, frozen eval sets, stress test, pipeline B0–B4, CI | open |
-| 2 | `phase-2/llm-baselines` | B0–B4 with real models on GitHub Actions, error analysis of model output | open |
-| 3 | `phase-3/service-security` | API, access control, audit log, PII redaction, OWASP/GDPR/threat model, load test | this PR |
+| 1 | `phase-1/brief-ontology-verifier` | brief, ontology, verifiers, frozen eval sets, stress test, pipeline B0–B4, CI | merged |
+| 2 | `phase-2/llm-baselines` | B0–B4 with real models on GitHub Actions, error analysis of model output | ready |
+| 3 | `phase-3/service-security` | API, access control, audit log, PII redaction, OWASP/GDPR/threat model, load test | ready |
+| 4 | `phase-4/groq-eval` | final measurement with hosted models (Groq gpt-oss-20b, -120b) on frozen code | next |
 | later | — | deployment to a public URL (Cloud Run, EU region) | after the repo phases |
 
 ## Quick start
