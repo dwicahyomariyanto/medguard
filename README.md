@@ -2,7 +2,17 @@
 
 **An LLM can propose a medication list. In MedGuard, code decides whether a clinician ever sees it.**
 
-On a 200-case synthetic FHIR test set with 11 kinds of traps, the ontology verifier (B4) let **0 of 731** shown medication claims be wrong (95% CI 0.0–0.5%). Without a verifier, 53% of shown claims were wrong, and a string-matching verifier (B3) still showed another patient's warfarin in 8 of 8 cases. Medication recall stayed at 97.9%.
+On 96 synthetic FHIR cases with 11 kinds of traps, two hosted models (gpt-oss-20b and gpt-oss-120b) produced medication lists in which **0 of 651 claims shown by the ontology verifier (B4) were wrong** (95% CI upper bound 0.6%), against 2.1–5.5% wrong claims without it. Stopped, negated, prompt-injected or other-patient drugs reached the list in up to 7 of 40 trap cases without the verifier, and in **0** with it. Recall stayed at **94.2–94.5%**, and the **8.3%** of cases sent to human review were exactly the cases where the note and the EHR disagree on a dose. The code was frozen before this measurement.
+
+| v1, 96 cases, B4 vs. best unverified variant | gpt-oss-20b | gpt-oss-120b |
+| --- | --- | --- |
+| Unsafe claims shown, unverified (B0 / B1 / B2) | 3.0% / 5.5% / 5.0% | 2.1% / 4.4% / 4.6% |
+| **Unsafe claims shown, B4** | **0.0% (0/325)** | **0.0% (0/326)** |
+| Forbidden drug shown (40 trap cases), B1 → B4 | 6 → **0** | 7 → **0** |
+| Medication recall, B4 | 94.2% | 94.5% |
+| Cases escalated to review, B4 | 8.3% | 8.3% |
+
+Full tables and error analysis: [docs/error-analysis.md](docs/error-analysis.md). The verifier on its own was also stress-tested with a fixed extraction plus injected faults:
 
 | Verifier stress test, v1 set (200 cases) | No verifier | B3 string verifier | **B4 ontology verifier** |
 | --- | --- | --- | --- |
@@ -69,18 +79,20 @@ B3 runs the same checks on raw strings. B3 vs B4 is the ablation that shows what
 | Load, 50 users × 60 s, 2 vCPU, SQLite, rule-based extractor | 2,347 requests, 0 failures, p50 14 ms, p95 50 ms (service overhead only, no LLM latency) | [results/load/](results/load/) |
 | Audit chain after load test | 3,955 entries, chain verified intact; 0 PII strings in DB or logs | [docs/runbook.md](docs/runbook.md) |
 | Provider outage (simulated) | fails closed, no medication list; 14.0 s → 3.0 s after the fix | [docs/postmortem-001.md](docs/postmortem-001.md) |
-| Real LLM (qwen2.5:3b), v1 48 cases | B4: 0 unsafe of 143 shown, 0/20 forbidden, recall 87.7% | [results/llm_runs/](results/llm_runs/) |
+| Real LLM (qwen2.5:3b, local), v1 48 cases | B4: 0 unsafe of 143 shown, 0/20 forbidden, recall 87.7% | [results/llm_runs/](results/llm_runs/) |
+| Hosted LLMs (gpt-oss-20b / -120b, Groq), v1 96 cases, frozen code | B4: 0 unsafe of 325 / 326 shown, 0/40 forbidden, recall 94.2% / 94.5%, 8.3% escalated | [results/llm_runs/2026-12-11-10-groq-final/](results/llm_runs/2026-12-11-10-groq-final/) |
 
-Hypothesis from the [project brief](docs/project-brief.md): B4 keeps unsupported medication/dose claims below 0.5% with recall ≥ 95% and escalation ≤ 15%. **Status:** no unsafe claim in any run so far; recall (87.7% with a 3B model) and escalation (16.7%) targets **not met** yet.
+Hypothesis from the [project brief](docs/project-brief.md): B4 keeps unsupported medication/dose claims below 0.5% with recall ≥ 95% and escalation ≤ 15%. **Status:** no unsafe claim in any run; escalation target **met** with hosted models (8.3%, all true conflicts); recall **narrowly missed** (94.2–94.5% vs 95%) because of one quote pattern described in the error analysis.
 
 ## Phases
 
 | Phase | Pull request | Content | Status |
 | --- | --- | --- | --- |
 | 1 | `phase-1/brief-ontology-verifier` | brief, ontology, verifiers, frozen eval sets, stress test, pipeline B0–B4, CI | merged |
-| 2 | `phase-2/llm-baselines` | B0–B4 with real models on GitHub Actions, error analysis of model output | ready |
-| 3 | `phase-3/service-security` | API, access control, audit log, PII redaction, OWASP/GDPR/threat model, load test | ready |
-| 4 | `phase-4/groq-eval` | final measurement with hosted models (Groq gpt-oss-20b, -120b) on frozen code | next |
+| 2 | `phase-2/llm-baselines` | B0–B4 with real models on GitHub Actions, error analysis of model output | merged |
+| 3 | `phase-3/service-security` | API, access control, audit log, PII redaction, OWASP/GDPR/threat model, load test | merged |
+| 4 | `phase-4/groq-eval` | final measurement with hosted models (Groq gpt-oss-20b, -120b) on frozen code | this PR |
+| 5 | `phase-5/demo` | web demo: pick a case, see what the LLM wrote and what the verifier let through | next |
 | later | — | deployment to a public URL (Cloud Run, EU region) | after the repo phases |
 
 ## Quick start
