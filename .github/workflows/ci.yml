@@ -43,3 +43,22 @@ jobs:
         with: { fetch-depth: 0 }
       - uses: gitleaks/gitleaks-action@v2
         env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+
+  image:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -f infra/Dockerfile -t medguard:${{ github.sha }} .
+      - name: Scan image
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: medguard:${{ github.sha }}
+          severity: CRITICAL,HIGH
+          exit-code: "1"
+          ignore-unfixed: true
+      - name: SBOM
+        uses: anchore/sbom-action@v0
+        with: { image: "medguard:${{ github.sha }}", format: cyclonedx-json, output-file: sbom.cdx.json }
+      - uses: actions/upload-artifact@v4
+        with: { name: sbom, path: sbom.cdx.json }

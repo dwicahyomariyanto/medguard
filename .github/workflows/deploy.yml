@@ -1,0 +1,48 @@
+name: deploy
+
+# Deploys to Google Cloud Run (europe-west3, Frankfurt). Manual only for now:
+# the project is repo-first; enable the workflow_run trigger once GCP is set up.
+# Required repository settings:
+#   vars:    GCP_PROJECT, GCP_REGION (e.g. europe-west3), GCP_WIF_PROVIDER, GCP_DEPLOY_SA, GCP_RUNTIME_SA
+#   secrets in Secret Manager (not GitHub): medguard-api-keys, medguard-pseudonym-key,
+#            medguard-database-url, anthropic-api-key, langfuse-public-key, langfuse-secret-key
+on:
+  workflow_dispatch:
+  # workflow_run:
+  #   workflows: [ci]
+  #   types: [completed]
+  #   branches: [main]
+
+permissions:
+  contents: read
+  id-token: write   # keyless auth via Workload Identity Federation
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT }}/medguard/api:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - run: gcloud auth configure-docker ${{ vars.GCP_REGION }}-docker.pkg.dev --quiet
+      - run: docker build -f infra/Dockerfile -t "$IMAGE" . && docker push "$IMAGE"
+      - name: Deploy
+        run: |
+          gcloud run deploy medguard \
+            --image "$IMAGE" --region "${{ vars.GCP_REGION }}" --project "${{ vars.GCP_PROJECT }}" \
+            --service-account "${{ vars.GCP_RUNTIME_SA }}" \
+            --min-instances 0 --max-instances 3 --memory 512Mi --concurrency 20 --timeout 120 \
+            --allow-unauthenticated \
+            --set-env-vars "MEDGUARD_MODEL=${{ vars.MEDGUARD_MODEL }},MEDGUARD_VARIANT=B4,LANGFUSE_HOST=https://cloud.langfuse.com,RATE_LIMIT_PER_MIN=60" \
+            --set-secrets "MEDGUARD_API_KEYS=medguard-api-keys:latest,MEDGUARD_PSEUDONYM_KEY=medguard-pseudonym-key:latest,DATABASE_URL=medguard-database-url:latest,ANTHROPIC_API_KEY=anthropic-api-key:latest,LANGFUSE_PUBLIC_KEY=langfuse-public-key:latest,LANGFUSE_SECRET_KEY=langfuse-secret-key:latest"
+      - name: Smoke test
+        run: |
+          URL=$(gcloud run services describe medguard --region "${{ vars.GCP_REGION }}" --format 'value(status.url)')
+          curl -fsS "$URL/health"
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$URL/v1/reviews")" = "401"

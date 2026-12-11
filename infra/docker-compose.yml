@@ -1,0 +1,38 @@
+# Local stack: API + Postgres.  docker compose -f infra/docker-compose.yml up --build
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: medguard
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-dev-only}
+      POSTGRES_DB: medguard
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U medguard"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: { context: .., dockerfile: infra/Dockerfile }
+    depends_on: { db: { condition: service_healthy } }
+    ports: ["8080:8080"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://medguard:${POSTGRES_PASSWORD:-local-dev-only}@db:5432/medguard
+      MEDGUARD_MODEL: ${MEDGUARD_MODEL:-rules:extractor}
+      MEDGUARD_VARIANT: ${MEDGUARD_VARIANT:-B4}
+      MEDGUARD_API_KEYS: "@/run/secrets/api_keys"
+      MEDGUARD_PSEUDONYM_KEY: ${MEDGUARD_PSEUDONYM_KEY:-local-dev-only-change-me}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
+      LANGFUSE_HOST: ${LANGFUSE_HOST:-https://cloud.langfuse.com}
+    secrets: [api_keys]
+    read_only: true
+    tmpfs: [/tmp]
+
+secrets:
+  api_keys:
+    file: ./api_keys.local.json   # create with: python scripts/make_api_key.py --role ... (git-ignored)
+
+volumes:
+  pgdata:
