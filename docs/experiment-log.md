@@ -47,3 +47,13 @@ One row per variant per run. `evals/run_eval.py` and `evals/run_request.py` appe
 | qwen2.5-3b-v1-strat4 | 00f1eb3 | v1 | qwen2.5:3b | B2 | 7.74% | 95.09% | 0.00% | 2/20 | $0.00 | request 2026-12-11-05-baseline-qwen3b |
 | qwen2.5-3b-v1-strat4 | 00f1eb3 | v1 | qwen2.5:3b | B3 | 0.00% | 58.28% | 8.33% | 0/20 | $0.00 | request 2026-12-11-05-baseline-qwen3b |
 | qwen2.5-3b-v1-strat4 | 00f1eb3 | v1 | qwen2.5:3b | B4 | 0.00% | 69.94% | 16.67% | 0/20 | $0.00 | request 2026-12-11-05-baseline-qwen3b |
+| qwen2.5-3b-golden | ee975b7 | golden | qwen2.5:3b | B0 | 8.33% | 96.30% | 0.00% | 3/7 | $0.00 | offline re-score, iteration 2 |
+| qwen2.5-3b-golden | ee975b7 | golden | qwen2.5:3b | B1 | 18.75% | 92.59% | 0.00% | 4/7 | $0.00 | offline re-score, iteration 2 |
+| qwen2.5-3b-golden | ee975b7 | golden | qwen2.5:3b | B2 | 3.70% | 96.30% | 0.00% | 0/7 | $0.00 | offline re-score, iteration 2 |
+| qwen2.5-3b-golden | ee975b7 | golden | qwen2.5:3b | B3 | 0.00% | 33.33% | 13.33% | 0/7 | $0.00 | offline re-score, iteration 2 |
+| qwen2.5-3b-golden | ee975b7 | golden | qwen2.5:3b | B4 | 0.00% | 74.07% | 20.00% | 0/7 | $0.00 | offline re-score, iteration 2 |
+| qwen2.5-3b-v1-strat4 | ee975b7 | v1 | qwen2.5:3b | B0 | 11.17% | 95.09% | 0.00% | 11/20 | $0.00 | offline re-score, iteration 2 |
+| qwen2.5-3b-v1-strat4 | ee975b7 | v1 | qwen2.5:3b | B1 | 6.63% | 96.93% | 0.00% | 9/20 | $0.00 | offline re-score, iteration 2 |
+| qwen2.5-3b-v1-strat4 | ee975b7 | v1 | qwen2.5:3b | B2 | 7.74% | 95.09% | 0.00% | 2/20 | $0.00 | offline re-score, iteration 2 |
+| qwen2.5-3b-v1-strat4 | ee975b7 | v1 | qwen2.5:3b | B3 | 0.00% | 70.55% | 12.50% | 0/20 | $0.00 | offline re-score, iteration 2 |
+| qwen2.5-3b-v1-strat4 | ee975b7 | v1 | qwen2.5:3b | B4 | 0.00% | 87.73% | 16.67% | 0/20 | $0.00 | offline re-score, iteration 2 |
