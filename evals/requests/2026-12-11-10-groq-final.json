@@ -1,0 +1,14 @@
+{
+  "base_url": "https://api.groq.com/openai/v1",
+  "timeout_s": 120,
+  "sleep_s": 3,
+  "max_consecutive_errors": 6,
+  "max_tokens": 4000,
+  "extra": {"reasoning_effort": "low"},
+  "runs": [
+    {"label": "gpt-oss-20b-low-golden", "model": "openai/gpt-oss-20b", "cases": "evals/data/golden/cases.jsonl"},
+    {"label": "gpt-oss-20b-low-v1-strat8", "model": "openai/gpt-oss-20b", "cases": "evals/data/v1/cases.jsonl", "per_category": 8},
+    {"label": "gpt-oss-120b-low-golden", "model": "openai/gpt-oss-120b", "cases": "evals/data/golden/cases.jsonl"},
+    {"label": "gpt-oss-120b-low-v1-strat8", "model": "openai/gpt-oss-120b", "cases": "evals/data/v1/cases.jsonl", "per_category": 8}
+  ]
+}
