@@ -4,15 +4,19 @@ Committing a request to `evals/requests/` on a `phase-*` branch triggers the
 `LLM evaluation` workflow, which runs it where model endpoints are reachable
 and commits the results back to the branch.
 
-Request format (GitHub Models: "auth": "github_token" and no base_url; any other
-OpenAI-compatible provider: its base_url and the LLM_API_KEY secret):
+Request format. "auth" picks the provider:
+  "ollama"        open-weight model served by Ollama on the runner (no key; the
+                  workflow installs Ollama and pulls every model in "runs")
+  "github_token"  GitHub Models with the workflow token
+  omitted         any OpenAI-compatible base_url with the LLM_API_KEY secret
 {
-  "auth": "github_token",
+  "auth": "ollama",
+  "timeout_s": 900,
   "list_models": false,
   "sleep_s": 2,
   "max_consecutive_errors": 6,
   "runs": [
-    {"label": "gpt-oss-20b-golden", "model": "openai/gpt-oss-20b", "variants": "B0,B1,B2,B3,B4",
+    {"label": "qwen2.5-3b-golden", "model": "qwen2.5:3b", "variants": "B0,B1,B2,B3,B4",
      "cases": "evals/data/golden/cases.jsonl", "limit": 0, "per_category": 0}
   ]
 }
@@ -56,21 +60,30 @@ def select(cases: list[LoadedCase], limit: int, per_category: int) -> list[Loade
 GITHUB_MODELS = "https://models.github.ai/inference"
 
 
+OLLAMA = "http://localhost:11434/v1"
+
+
 def _api_key(req: dict) -> str:
-    """GitHub Models uses the workflow's own GITHUB_TOKEN (permission models: read);
-    any other provider uses the repository secret LLM_API_KEY."""
+    """Ollama on the runner needs no key; GitHub Models uses the workflow's own
+    GITHUB_TOKEN (models: read); any other provider uses the LLM_API_KEY secret."""
+    if req.get("auth") == "ollama":
+        return "ollama"
     if req.get("auth") == "github_token":
         return os.environ.get("GITHUB_TOKEN", "")
     return os.environ.get("LLM_API_KEY", "")
+
+
+def _base_url(req: dict) -> str:
+    if req.get("auth") == "ollama":
+        return OLLAMA
+    return req.get("base_url", GITHUB_MODELS)
 
 
 def _list_models(req: dict, api_key: str) -> list[str]:
     """Best effort: a failure here is recorded, never fatal."""
     headers = {"authorization": f"Bearer {api_key}", "user-agent": "medguard-eval/0.1", "accept": "application/json"}
     url = (
-        "https://models.github.ai/catalog/models"
-        if req.get("auth") == "github_token"
-        else req["base_url"].rstrip("/") + "/models"
+        "https://models.github.ai/catalog/models" if req.get("auth") == "github_token" else _base_url(req).rstrip("/") + "/models"
     )
     try:
         r = httpx.get(url, headers=headers, timeout=60, follow_redirects=True)
@@ -105,7 +118,7 @@ def main(path: Path) -> int:
     for run in req["runs"]:
         cases = select(load_cases(Path(run["cases"]), lex), run.get("limit", 0), run.get("per_category", 0))
         client = CassetteClient(
-            OpenAICompatClient(run["model"], base_url=req.get("base_url", GITHUB_MODELS), api_key=api_key),
+            OpenAICompatClient(run["model"], base_url=_base_url(req), api_key=api_key, timeout=float(req.get("timeout_s", 120))),
             Path("results/llm_runs/cassettes") / f"{run['label']}.jsonl",  # shared across requests: resumable
             sleep_s=float(req.get("sleep_s", 0)),
         )

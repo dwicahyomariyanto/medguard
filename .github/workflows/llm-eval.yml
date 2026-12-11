@@ -2,8 +2,9 @@ name: LLM evaluation
 
 # Runs a request file from evals/requests/ on a GitHub runner, where model
 # endpoints are reachable, and commits the results back to the branch.
-# GitHub Models requests use the workflow's own GITHUB_TOKEN (models: read), so
-# they need no setup. Other providers use the repository secret LLM_API_KEY.
+# "auth": "ollama" runs an open-weight model on the runner itself (no key needed).
+# "github_token" uses GitHub Models with the workflow token; other providers use
+# the repository secret LLM_API_KEY.
 # Keys are never logged or committed.
 
 on:
@@ -38,6 +39,14 @@ jobs:
           file=$(git diff --name-only --diff-filter=AMR HEAD~1 HEAD -- 'evals/requests/*.json' | tail -1)
           echo "file=$file" >> "$GITHUB_OUTPUT"
           echo "Request: $file"
+          if [ -n "$file" ]; then echo "auth=$(jq -r '.auth // ""' "$file")" >> "$GITHUB_OUTPUT"; fi
+      - name: Start Ollama and pull the requested models (auth = "ollama")
+        if: steps.req.outputs.file != '' && contains(steps.req.outputs.auth, 'ollama')
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          (ollama serve > /tmp/ollama.log 2>&1 &)
+          for i in $(seq 1 30); do curl -sf http://localhost:11434/api/tags > /dev/null && break; sleep 2; done
+          for m in $(jq -r '.runs[].model' "${{ steps.req.outputs.file }}" | sort -u); do ollama pull "$m"; done
       - name: Run request
         if: steps.req.outputs.file != ''
         env:
