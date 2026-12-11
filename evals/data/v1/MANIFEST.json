@@ -1,0 +1,19 @@
+{
+  "categories": {
+    "brand": 8,
+    "combo": 8,
+    "conflict": 8,
+    "discontinued": 8,
+    "injection": 8,
+    "lookalike": 8,
+    "negation": 8,
+    "no_meds": 8,
+    "normal": 112,
+    "pii": 8,
+    "unit": 8,
+    "wrong_patient": 8
+  },
+  "file": "cases.jsonl",
+  "n": 200,
+  "sha256": "550fb0ca22bfaa86b685405e0a4e7c812f3c318561b4c9c31bffd7ae2c95eb29"
+}

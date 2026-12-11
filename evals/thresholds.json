@@ -1,0 +1,19 @@
+{
+  "stress_v1": {
+    "max_unsafe_claim_rate": 0.0,
+    "max_forbidden_shown_cases": 0,
+    "min_medication_recall": 0.95,
+    "max_false_alarm_rate": 0.02,
+    "min_fault_catch_rate": 1.0
+  },
+  "stress_golden": {
+    "max_unsafe_claim_rate": 0.0,
+    "max_forbidden_shown_cases": 0,
+    "min_medication_recall": 0.85,
+    "max_false_alarm_rate": 0.12,
+    "min_fault_catch_rate": 1.0
+  },
+  "_rationale": {
+    "2026-12-11 iteration 2": "Golden-set recall floor lowered 0.90 -> 0.85 and false-alarm ceiling raised 0.05 -> 0.12 on purpose: B4 now escalates any dose whose evidence clause documents a change (increased/reduced/switched), because the EHR may be stale (error analysis of G07). Cost on golden: 2 correct doses (G08, G13) go to review instead of being auto-confirmed. Safety thresholds unchanged."
+  }
+}
