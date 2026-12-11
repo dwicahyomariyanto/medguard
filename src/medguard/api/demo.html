@@ -60,7 +60,7 @@
 <header>
   <div class="wrap top">
     <h1>MedGuard: an LLM proposes, the verifier decides <span class="badge">synthetic patients</span></h1>
-    <p class="lead">Pick a case and a model. On the left, the medication list the model wrote on its own. On the right, what a clinician sees after MedGuard checks every claim against the FHIR record and the note. Model output is replayed from the recorded evaluation runs; the checks run live.</p>
+    <p class="lead">Pick a case and a model. On the left, the medication list the model wrote on its own. On the right, what a clinician sees after MedGuard checks every claim against the FHIR record and the note. Model output is replayed from the recorded evaluation runs. <span id="built"></span></p>
   </div>
 </header>
 <div class="wrap">
@@ -128,6 +128,14 @@
   };
   let CASES = [];
 
+  // Static build (Hugging Face static Space): results were computed at build time by the same code.
+  const STATIC = window.MEDGUARD_STATIC || null;
+  const slug = (m) => m.replace(/[^A-Za-z0-9.-]+/g, '_');
+  const casesUrl = () => STATIC ? 'data/cases.json' : '/demo/api/cases';
+  const runUrl = (caseId, model) => STATIC
+    ? 'data/runs/' + caseId + '__' + slug(model) + '.json'
+    : '/demo/api/run?case_id=' + encodeURIComponent(caseId) + '&model=' + encodeURIComponent(model);
+
   async function getJSON(url) {
     const r = await fetch(url);
     if (!r.ok) throw new Error(r.status === 429 ? 'Too many requests, wait a minute.' : 'Request failed (' + r.status + ')');
@@ -176,7 +184,7 @@
     const meta = CASES.find((c) => c.case_id === caseId);
     $('trap').textContent = meta ? meta.trap : '';
     try {
-      const r = await getJSON('/demo/api/run?case_id=' + encodeURIComponent(caseId) + '&model=' + encodeURIComponent(model));
+      const r = await getJSON(runUrl(caseId, model));
       $('note').textContent = r.note;
       const body = $('ehr'); body.replaceChildren();
       if (!r.ehr.length) { const tr = el('tr'); const td = el('td', 'muted', 'No medication requests on file'); td.colSpan = 3; tr.append(td); body.append(tr); }
@@ -214,7 +222,8 @@
 
   async function init() {
     try {
-      CASES = await getJSON('/demo/api/cases');
+      CASES = await getJSON(casesUrl());
+      if (STATIC) $('built').textContent = 'Checks computed by MedGuard commit ' + STATIC.commit + ' when this page was built.';
       const models = [...new Set(CASES.flatMap((c) => c.models))];
       for (const m of models) { const o = el('option', '', m); o.value = m; $('model').append(o); }
       $('model').value = models.includes('openai/gpt-oss-120b') ? 'openai/gpt-oss-120b' : models[0];
