@@ -24,7 +24,19 @@ _MASS_TO_MG = {
     "micrograms": 0.001,
     "ng": 0.000001,
 }
-_UNIT_DIM = {"unit": 1.0, "units": 1.0, "u": 1.0, "iu": 1.0, "[iu]": 1.0}
+_UNIT_DIM = {
+    "unit": 1.0,
+    "units": 1.0,
+    "u": 1.0,
+    "iu": 1.0,
+    "[iu]": 1.0,
+    # German: Internationale Einheiten / Einheiten
+    "i.e": 1.0,
+    "ie": 1.0,
+    "i. e": 1.0,
+    "einheit": 1.0,
+    "einheiten": 1.0,
+}
 
 
 _CANON = {
@@ -88,7 +100,7 @@ def same_amount(a: tuple[float, str] | None, b: tuple[float, str] | None, rel_to
 
 
 _DOSE_RE = re.compile(
-    r"(?P<value>\d+(?:[.,]\d+)?)\s*(?P<unit>mcg|µg|μg|ug|mg|g|units?|iu|u)\b",
+    r"(?P<value>\d+(?:[.,]\d+)?)\s*(?P<unit>mcg|µg|μg|ug|mg|g|units?|iu|u|i\.\s?e\.|ie|einheiten)(?![A-Za-zÄÖÜäöüß])",
     re.IGNORECASE,
 )
 
@@ -112,13 +124,34 @@ _FREQ = [
     (r"\b(t\.?i\.?d\.?|three times (a |per )?day|three times daily|every 8 ?h(ours)?|q8h)\b", 3.0),
     (r"\b(q\.?i\.?d\.?|four times (a |per )?day|four times daily|every 6 ?h(ours)?|q6h)\b", 4.0),
     (r"\b(weekly|once (a |per )?week|every week|qweek|q\.?wk)\b", 1.0 / 7.0),
+    # German
+    (r"(?:\b1\s?x\s?(?:/\s?|pro |in der )woche\b|\bwöchentlich\b|\b1\s?x\s?wö\.?)", 1.0 / 7.0),
+    (r"(?:\b2\s?x\s?(?:tgl\.?|täglich)|\bzweimal (?:täglich|tgl))", 2.0),
+    (r"(?:\b3\s?x\s?(?:tgl\.?|täglich)|\bdreimal (?:täglich|tgl))", 3.0),
+    (r"(?:\b4\s?x\s?(?:tgl\.?|täglich)|\bviermal (?:täglich|tgl))", 4.0),
+    (r"(?:\b1\s?x\s?(?:tgl\.?|täglich)|\beinmal (?:täglich|tgl)|\btäglich\b|\bmorgens\b|\babends\b|\bzur nacht\b)", 1.0),
 ]
+
+# German dosing schedule: morning-noon-evening[-night], e.g. "1-0-1", "½-0-½", "0-0-1", "1-1-1-1".
+_SCHEDULE = re.compile(r"(?<![\d.,/-])((?:[0-4]|½|1/2)(?:\s?-\s?(?:[0-4]|½|1/2)){2,3})(?![\d.,/-])")
+
+
+def _schedule_per_day(text: str) -> tuple[float, str] | None:
+    m = _SCHEDULE.search(text)
+    if not m:
+        return None
+    parts = [p.strip() for p in m.group(1).split("-")]
+    total = sum(0.5 if p in ("½", "1/2") else float(p) for p in parts)
+    return (total, m.group(1)) if total > 0 else None
 
 
 def frequency_per_day(text: str | None) -> float | None:
     if not text:
         return None
     t = text.lower()
+    sched = _schedule_per_day(t)
+    if sched:
+        return sched[0]
     for pattern, per_day in _FREQ:
         if re.search(pattern, t):
             return per_day
@@ -129,6 +162,9 @@ def frequency_phrase(text: str | None) -> str | None:
     """The frequency words themselves ('bid', 'once daily'), or None."""
     if not text:
         return None
+    sched = _schedule_per_day(text)
+    if sched:
+        return sched[1]
     for pattern, _ in _FREQ:
         m = re.search(pattern, text, re.IGNORECASE)
         if m:

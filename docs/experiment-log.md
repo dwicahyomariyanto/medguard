@@ -13,6 +13,9 @@ Past rows are never edited. Component and operational runs are added by hand wit
 | 2026-12-11 | ad78eb7 | `GET /v1/audit/verify` after the load test | 3,955 entries, chain intact; PII scan of DB + logs: 0 hits |
 | 2026-12-11 | pre-repo | provider outage simulation, retry budget 4 attempts (2/4/8 s) | failed closed after 14.0 s |
 | 2026-12-11 | ad78eb7 | same, retry budget 3 attempts (1/2 s) | failed closed after 3.0 s |
+| 2026-12-11 | 1901d35 | `python -m evals.verifier_stress --cases evals/data/golden_de/cases.jsonl`, German set frozen, English-only code | B4 0 unsafe, forbidden 0/9, but recall 23.1%: German names, schedules and stop words unknown (fails closed) |
+| 2026-12-11 | phase-10 | same, after German support (lexicon names + 7 ingredients, schedules, I.E., cue words) and the dose-must-match-evidence check | B4 0 unsafe (95% CI 0–12.9%), forbidden 0/9, recall 96.2%, false alarms 3.9% (D07 documented increase) |
+| 2026-12-11 | phase-10 | `python -m evals.rescore` of the recorded Groq runs (v1 and golden, both models, B4) | identical to before the change: 0 unsafe, recall 94.2 / 94.5% (v1), 81.5% (golden); English stress v1/golden unchanged |
 
 ## Model runs
 

@@ -25,23 +25,30 @@ from medguard.ontology import (
     PatientRecord,
     Verdict,
 )
-from medguard.units import dimension, same_amount, to_canonical
+from medguard.units import dimension, find_doses, same_amount, to_canonical
 
-# Cues anywhere in the clause that mean "this drug is not being taken".
+# Cues anywhere in the clause that mean "this drug is not being taken" (English, German).
 STOP_CUES = re.compile(
     r"\b(stopped|discontinued|discontinue|d/c'?d|d/c|held|no longer|quit|ceased|"
-    r"not taking|taken off|switched (?:off|from)|was on)\b",
+    r"not taking|taken off|switched (?:off|from)|was on|"
+    r"abgesetzt|pausiert|nicht mehr|beendet|abgebrochen|ausgeschlichen|gestoppt|nimmt (?:es |sie |ihn )?nicht)\b",
     re.IGNORECASE,
 )
 # Negations that only count when they come *before* the drug in the clause.
-NEG_BEFORE = re.compile(r"\b(no|not on|denies|never|without|nil)\b", re.IGNORECASE)
+NEG_BEFORE = re.compile(
+    r"\b(no|not on|denies|never|without|nil|kein|keine|keinen|keinem|keiner|keinerlei|ohne|verneint|nie)\b", re.IGNORECASE
+)
 # A documented dose change means the EHR may be stale: never auto-confirm a dose here.
 CHANGE_CUES = re.compile(
     r"\b(increased|increase|decreased|decrease|reduced?|titrated?|uptitrated?|(?<!no )changed?|adjusted|"
-    r"switched|went up|went down|from \d[\d.]*\s*\w*\s+to)\b",
+    r"switched|went up|went down|from \d[\d.]*\s*\w*\s+to|"
+    r"erhöht|gesteigert|reduziert|verringert|halbiert|verdoppelt|angepasst|umgestellt|auftitriert|abdosiert|"
+    r"von \d[\d.,]*\s*\w*\s+auf)\b",
     re.IGNORECASE,
 )
-_CLAUSE_SPLIT = re.compile(r"[.;\n]|,\s*(?:but|continue|cont\.?|and continue)\b|\bbut\b", re.IGNORECASE)
+_CLAUSE_SPLIT = re.compile(
+    r"[.;\n]|,\s*(?:but|continue|cont\.?|and continue|aber|weiter)\b|\bbut\b|\baber\b|\bjedoch\b", re.IGNORECASE
+)
 
 
 class Verifier(Protocol):
@@ -293,6 +300,19 @@ class OntologyVerifier:
                     "implausible_strength",
                     req.id,
                     f"{_fmt(c.dose_value, c.dose_unit or '')} is not a multiple of a marketed strength",
+                )
+            # the dose agrees with the record; it must also be the dose the evidence states
+            # (a model must not silently "correct" the note to match the EHR; German set, D04)
+            quoted = [to_canonical(v, u) for v, u, _, _ in find_doses(c.evidence.quote)]
+            quoted_amts = [q for q in quoted if q is not None]
+            if quoted_amts and not any(same_amount(claim_amt, q) for q in quoted_amts):
+                said = ", ".join(_fmt(v, u) for v, u, _, _ in find_doses(c.evidence.quote))
+                return _set_verdict(
+                    c,
+                    Verdict.ESCALATE,
+                    "dose_not_in_evidence",
+                    req.id,
+                    f"claim {_fmt(c.dose_value, c.dose_unit or '')} but the note says {said}",
                 )
 
         return _set_verdict(c, Verdict.SUPPORTED, "verified_against_record", req.id)

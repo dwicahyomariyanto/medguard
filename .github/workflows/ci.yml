@@ -27,6 +27,7 @@ jobs:
         run: |
           python -m evals.verifier_stress --out results/stress
           python -m evals.verifier_stress --cases evals/data/golden/cases.jsonl --out results/stress_golden
+          python -m evals.verifier_stress --cases evals/data/golden_de/cases.jsonl --out results/stress_golden_de
           cat results/stress/stress_results.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with: { name: stress-results, path: results/ }
