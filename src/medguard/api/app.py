@@ -23,7 +23,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 
-from medguard import __version__
+from medguard import __version__, demo
 from medguard.llm import client_from_spec
 from medguard.observability import log, setup_logging
 from medguard.rbac import AccessDenied, Principal, Role
@@ -166,8 +166,33 @@ def create_app(
     def audit(limit: int = 100, p: Principal = Depends(principal)) -> list[dict[str, Any]]:
         return service.audit_log(p, min(max(limit, 1), 1000))
 
-    @app.get("/", response_class=HTMLResponse)
-    def ui() -> str:
+    @app.get("/review", response_class=HTMLResponse)
+    def review_ui() -> str:
         return (Path(__file__).parent / "review_ui.html").read_text(encoding="utf-8")
+
+    # --- public demo: synthetic cases, recorded model output, no key -------------
+    demo_limiter = RateLimiter(int(os.environ.get("DEMO_RATE_LIMIT_PER_MIN", 30)))
+
+    def demo_guard(request: Request) -> None:
+        if os.environ.get("MEDGUARD_DEMO", "1") != "1":
+            raise HTTPException(404, "demo disabled")
+        client = request.client.host if request.client else "unknown"
+        if not demo_limiter.allow(f"demo:{client}"):
+            raise HTTPException(429, "rate limit exceeded")
+
+    @app.get("/", response_class=HTMLResponse)
+    def demo_page(_: None = Depends(demo_guard)) -> str:
+        return (Path(__file__).parent / "demo.html").read_text(encoding="utf-8")
+
+    @app.get("/demo/api/cases")
+    def demo_cases(_: None = Depends(demo_guard)) -> list[dict[str, Any]]:
+        return demo.list_cases()
+
+    @app.get("/demo/api/run")
+    def demo_run(case_id: str, model: str, _: None = Depends(demo_guard)) -> dict[str, Any]:
+        try:
+            return demo.run_case(case_id, model)
+        except KeyError as exc:
+            raise HTTPException(404, "unknown case or model") from exc
 
     return app

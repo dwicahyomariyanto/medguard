@@ -27,7 +27,7 @@ dev = ["pytest>=8", "pytest-cov>=5", "ruff>=0.5", "mypy>=1.10", "locust>=2.20", 
 where = ["src"]
 
 [tool.setuptools.package-data]
-medguard = ["data/*.json", "api/*.html"]
+medguard = ["data/*.json", "data/demo/*.json", "data/demo/*.jsonl", "api/*.html"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

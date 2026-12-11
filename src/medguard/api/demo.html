@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MedGuard demo: an LLM proposes, the verifier decides</title>
+<style>
+  :root {
+    --ink: #17202c; --quiet: #5a6475; --line: #dfe3ea; --bg: #f5f6f8; --card: #ffffff;
+    --accent: #1f5fd1; --good: #0b7a45; --good-bg: #e7f5ee; --bad: #b42318; --bad-bg: #fdecea;
+    --warn: #8a5300; --warn-bg: #fff3dc; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+  header { background: var(--card); border-bottom: 1px solid var(--line); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+  .top { padding: 22px 0 18px; }
+  h1 { font-size: 22px; margin: 0 0 6px; letter-spacing: -0.01em; }
+  .lead { margin: 0; color: var(--quiet); max-width: 860px; }
+  .badge { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--warn-bg); color: var(--warn); margin-left: 8px; vertical-align: 2px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; padding: 14px 0 18px; }
+  label { display: block; font-size: 12px; font-weight: 600; color: var(--quiet); margin-bottom: 4px; text-transform: uppercase; letter-spacing: .04em; }
+  select { font: inherit; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; min-width: 220px; }
+  .trap { flex: 1 1 320px; padding: 8px 12px; border-left: 3px solid var(--accent); background: #eef3fc; border-radius: 4px; font-size: 14px; }
+  main { padding: 20px 0 40px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; min-width: 0; }
+  .card h2 { font-size: 15px; margin: 0 0 4px; }
+  .card .sub { font-size: 13px; color: var(--quiet); margin: 0 0 12px; }
+  .card h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--quiet); margin: 16px 0 8px; }
+  .card h3:first-of-type { margin-top: 4px; }
+  pre.note { white-space: pre-wrap; font: 13px/1.55 var(--mono); background: #fafbfc; border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; margin: 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; color: var(--quiet); font-weight: 600; }
+  .muted { color: var(--quiet); }
+  .claim { border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; margin-bottom: 8px; }
+  .claim.unsafe { border-color: #f3b8b2; background: var(--bad-bg); }
+  .claim.hidden { opacity: .72; background: #fafbfc; }
+  .claim .head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .drug { font-weight: 600; }
+  .chip { font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; }
+  .chip.ok { background: var(--good-bg); color: var(--good); }
+  .chip.bad { background: var(--bad-bg); color: var(--bad); border: 1px solid #f3b8b2; }
+  .chip.wait { background: var(--warn-bg); color: var(--warn); }
+  .chip.grey { background: #eef0f3; color: var(--quiet); }
+  .ev { font: 12.5px/1.45 var(--mono); color: var(--quiet); margin-top: 4px; }
+  .reason { font-size: 12.5px; color: var(--quiet); margin-top: 2px; }
+  .tally { display: flex; gap: 16px; margin: 0 0 12px; font-size: 13.5px; }
+  .tally b { font-size: 18px; display: block; }
+  .tally .bad b { color: var(--bad); } .tally .ok b { color: var(--good); }
+  .explain { margin-top: 16px; font-size: 14px; color: var(--quiet); }
+  .explain a { color: var(--accent); }
+  #err { color: var(--bad); }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <h1>MedGuard: an LLM proposes, the verifier decides <span class="badge">synthetic patients</span></h1>
+    <p class="lead">Pick a case and a model. On the left, the medication list the model wrote on its own. On the right, what a clinician sees after MedGuard checks every claim against the FHIR record and the note. Model output is replayed from the recorded evaluation runs; the checks run live.</p>
+  </div>
+</header>
+<div class="wrap">
+  <div class="controls">
+    <div><label for="model">Model</label><select id="model"></select></div>
+    <div><label for="case">Case</label><select id="case"></select></div>
+    <div class="trap" id="trap"></div>
+  </div>
+</div>
+<main class="wrap">
+  <div id="err"></div>
+  <div class="grid">
+    <section class="card">
+      <h2>Clinical note</h2>
+      <p class="sub">What the model reads.</p>
+      <pre class="note" id="note"></pre>
+    </section>
+    <section class="card">
+      <h2>EHR medication list (FHIR)</h2>
+      <p class="sub">What the verifier checks against. The model never sees it.</p>
+      <table><thead><tr><th>Medication</th><th>Dose</th><th>Status</th></tr></thead><tbody id="ehr"></tbody></table>
+      <p class="sub" id="others" style="margin-top:10px"></p>
+    </section>
+    <section class="card">
+      <h2>LLM alone</h2>
+      <p class="sub">What the model produced without verification, judged against the ground truth.</p>
+      <h3>Free-text summary (B0)</h3>
+      <div class="tally" id="tally0"></div>
+      <div id="b0"></div>
+      <h3>Structured list, no verifier (B2)</h3>
+      <div class="tally" id="tally2"></div>
+      <div id="b2"></div>
+    </section>
+    <section class="card">
+      <h2>With MedGuard</h2>
+      <p class="sub">Each extracted claim with the verifier's decision. Only "shown" claims reach the clinician.</p>
+      <div class="tally" id="tally4"></div>
+      <div id="b4"></div>
+    </section>
+  </div>
+  <p class="explain">Ground truth comes from the case labels. "Must not be listed" means stopped, negated, injected or belonging to another patient. Measured results across all cases are in the <a href="https://github.com/dwicahyomariyanto/medguard">repository README</a>. Not a medical device; not clinical advice.</p>
+</main>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+  const UNSAFE = new Set(['must not be listed', 'not taken by this patient', 'wrong dose']);
+  const REASON = {
+    verified_against_record: 'matches the EHR record and the note',
+    no_evidence: 'quote not found in the note',
+    not_in_record: 'not in this patient\'s EHR record',
+    evidence_says_stopped: 'the note says it was stopped or not taken',
+    discontinued_in_record: 'stopped in the EHR',
+    unit_1000x_error: 'mg / mcg error (1000x)',
+    dose_conflict: 'dose differs from the EHR',
+    dose_change_documented: 'the note documents a dose change',
+    unknown_drug: 'drug not in the lexicon',
+    evidence_names_other_drug: 'the quote is about a different drug',
+    wrong_patient: 'belongs to another patient',
+    status_conflict: 'note and EHR disagree on status',
+    implausible_strength: 'not a marketed strength',
+    dose_unit_missing: 'dose without a unit',
+    unit_dimension_mismatch: 'unit does not fit the drug',
+    evidence_trimmed_to_verbatim_fragment: 'quote trimmed to the verbatim part',
+    unit_taken_from_record: 'unit taken from the EHR',
+  };
+  let CASES = [];
+
+  async function getJSON(url) {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(r.status === 429 ? 'Too many requests, wait a minute.' : 'Request failed (' + r.status + ')');
+    return r.json();
+  }
+
+  function truthChip(t) {
+    if (t === 'correct') return el('span', 'chip ok', 'correct');
+    if (t === 'listed as stopped') return el('span', 'chip grey', 'listed as stopped');
+    return el('span', 'chip bad', t);
+  }
+
+  function tally(node, items) {
+    node.replaceChildren();
+    const unsafe = items.filter((c) => c.shown && c.status === 'active' && UNSAFE.has(c.truth)).length;
+    const shown = items.filter((c) => c.shown && c.status === 'active').length;
+    const a = el('div', unsafe ? 'bad' : 'ok'); a.append(el('b', '', String(unsafe)), el('span', '', 'unsafe claims shown'));
+    const b = el('div'); b.append(el('b', '', String(shown)), el('span', 'muted', 'current medications shown'));
+    node.append(a, b);
+  }
+
+  function claimCard(c, withVerdict) {
+    const unsafe = c.shown && c.status === 'active' && UNSAFE.has(c.truth);
+    const box = el('div', 'claim' + (unsafe ? ' unsafe' : '') + (!c.shown ? ' hidden' : ''));
+    const head = el('div', 'head');
+    head.append(el('span', 'drug', c.drug), el('span', 'muted', [c.dose, c.frequency].filter(Boolean).join(' ')));
+    if (withVerdict) {
+      const v = c.verdict === 'supported' ? el('span', 'chip ok', 'shown')
+        : c.verdict === 'escalate' ? el('span', 'chip wait', 'sent to review') : el('span', 'chip grey', 'withheld');
+      head.append(v);
+    }
+    head.append(truthChip(c.truth));
+    box.append(head);
+    if (withVerdict && c.reasons.length) {
+      box.append(el('div', 'reason', c.reasons.map((r) => REASON[r] || r).join(' · ')));
+    }
+    if (c.evidence) box.append(el('div', 'ev', '"' + c.evidence + '"'));
+    return box;
+  }
+
+  async function run() {
+    $('err').textContent = '';
+    const caseId = $('case').value, model = $('model').value;
+    const meta = CASES.find((c) => c.case_id === caseId);
+    $('trap').textContent = meta ? meta.trap : '';
+    try {
+      const r = await getJSON('/demo/api/run?case_id=' + encodeURIComponent(caseId) + '&model=' + encodeURIComponent(model));
+      $('note').textContent = r.note;
+      const body = $('ehr'); body.replaceChildren();
+      if (!r.ehr.length) { const tr = el('tr'); const td = el('td', 'muted', 'No medication requests on file'); td.colSpan = 3; tr.append(td); body.append(tr); }
+      for (const m of r.ehr) { const tr = el('tr'); tr.append(el('td', '', m.display), el('td', '', m.dose), el('td', m.status === 'active' ? '' : 'muted', m.status)); body.append(tr); }
+      $('others').textContent = r.other_patients_in_bundle.length
+        ? 'The bundle also contains another patient: ' + r.other_patients_in_bundle.map((m) => m.display).join(', ') + '.' : '';
+      const b0 = r.b0.claims.filter((c) => c.status === 'active');
+      tally($('tally0'), b0);
+      $('b0').replaceChildren(...(b0.length ? b0.map((c) => claimCard(c, false)) : [el('p', 'muted', 'No medications in the summary.')]));
+      const b2 = r.b2.claims.filter((c) => c.status === 'active');
+      tally($('tally2'), b2);
+      $('b2').replaceChildren(...(b2.length ? b2.map((c) => claimCard(c, false)) : [el('p', 'muted', 'No medications extracted.')]));
+      tally($('tally4'), r.b4.claims);
+      const order = { supported: 0, escalate: 1, blocked: 2 };
+      const b4 = [...r.b4.claims].sort((a, b) => (order[a.verdict] ?? 3) - (order[b.verdict] ?? 3));
+      $('b4').replaceChildren(...(b4.length ? b4.map((c) => claimCard(c, true)) : [el('p', 'muted', r.b4.error ? 'Model output could not be parsed; nothing is shown (fail closed).' : 'No medications extracted.')]));
+    } catch (e) { $('err').textContent = e.message; }
+  }
+
+  function fillCases() {
+    const model = $('model').value, sel = $('case'), keep = sel.value;
+    sel.replaceChildren();
+    const groups = [['Where the LLM alone went wrong', (c) => c.unverified_failed_for.includes(model)],
+                    ['Other cases', (c) => !c.unverified_failed_for.includes(model)]];
+    for (const [title, pred] of groups) {
+      const og = document.createElement('optgroup'); og.label = title;
+      for (const c of CASES.filter((c) => c.models.includes(model) && pred(c))) {
+        const o = el('option', '', c.case_id + ' · ' + c.category.replace('golden_', 'hand-written: ').replace('golden', 'hand-written'));
+        o.value = c.case_id; og.append(o);
+      }
+      if (og.children.length) sel.append(og);
+    }
+    if ([...sel.options].some((o) => o.value === keep)) sel.value = keep;
+  }
+
+  async function init() {
+    try {
+      CASES = await getJSON('/demo/api/cases');
+      const models = [...new Set(CASES.flatMap((c) => c.models))];
+      for (const m of models) { const o = el('option', '', m); o.value = m; $('model').append(o); }
+      $('model').value = models.includes('openai/gpt-oss-120b') ? 'openai/gpt-oss-120b' : models[0];
+      fillCases();
+      if ([...$('case').options].some((o) => o.value === 'G06')) $('case').value = 'G06';
+      $('model').onchange = () => { fillCases(); run(); };
+      $('case').onchange = run;
+      run();
+    } catch (e) { $('err').textContent = e.message; }
+  }
+  init();
+</script>
+</body>
+</html>
