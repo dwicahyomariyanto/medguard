@@ -65,17 +65,25 @@ def _api_key(req: dict) -> str:
 
 
 def _list_models(req: dict, api_key: str) -> list[str]:
-    headers = {"authorization": f"Bearer {api_key}", "user-agent": "medguard-eval/0.1"}
-    if req.get("auth") == "github_token":
-        r = httpx.get("https://models.github.ai/catalog/models", headers=headers, timeout=60)
-        if r.status_code != 200:
-            return [f"HTTP {r.status_code}: {r.text[:200]}"]
-        return sorted(
-            f"{m.get('id')} | tier={m.get('rate_limit_tier')} | {','.join(m.get('supported_output_modalities', []))}"
-            for m in r.json()
-        )
-    r = httpx.get(req["base_url"].rstrip("/") + "/models", headers=headers, timeout=60)
-    return sorted(m["id"] for m in r.json().get("data", [])) if r.status_code == 200 else [f"HTTP {r.status_code}"]
+    """Best effort: a failure here is recorded, never fatal."""
+    headers = {"authorization": f"Bearer {api_key}", "user-agent": "medguard-eval/0.1", "accept": "application/json"}
+    url = (
+        "https://models.github.ai/catalog/models"
+        if req.get("auth") == "github_token"
+        else req["base_url"].rstrip("/") + "/models"
+    )
+    try:
+        r = httpx.get(url, headers=headers, timeout=60, follow_redirects=True)
+        data = r.json()
+    except Exception as exc:  # noqa: BLE001 - listing is informational only
+        return [f"model listing failed: {type(exc).__name__}"]
+    items = data.get("data", []) if isinstance(data, dict) else data
+    out = []
+    for m in items if isinstance(items, list) else []:
+        if isinstance(m, dict):
+            tier = f" | tier={m['rate_limit_tier']}" if m.get("rate_limit_tier") else ""
+            out.append(f"{m.get('id')}{tier}")
+    return sorted(out) or [f"HTTP {r.status_code}: no models in response"]
 
 
 def main(path: Path) -> int:
