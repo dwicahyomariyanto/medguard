@@ -39,6 +39,14 @@ On the 15-case hand-written golden set (abbreviations, brand names, a typo, stal
 
 Putting the EHR list in the prompt (B1) did not stop the model from listing stopped or negated drugs. The verifier did, at a cost: 12 points of recall and 16.7% of cases sent to review. Details: [docs/error-analysis.md](docs/error-analysis.md).
 
+## Demo
+
+Pick a case and a model and see, side by side, what the model wrote on its own and what MedGuard lets through. The model output is replayed from the recorded evaluation runs (no key, no cost); parsing and verification run live on the current code. Run it with `uvicorn --factory medguard.api.app:create_app` and open `http://localhost:8080/`.
+
+![gpt-oss-20b copies a 1000x unit error from the note; MedGuard withholds it](docs/img/demo-unit-error.png)
+
+More: [prompt injection in a portal message](docs/img/demo-injection.png).
+
 ## How it works
 
 ```
@@ -91,15 +99,15 @@ Hypothesis from the [project brief](docs/project-brief.md): B4 keeps unsupported
 | 1 | `phase-1/brief-ontology-verifier` | brief, ontology, verifiers, frozen eval sets, stress test, pipeline B0–B4, CI | merged |
 | 2 | `phase-2/llm-baselines` | B0–B4 with real models on GitHub Actions, error analysis of model output | merged |
 | 3 | `phase-3/service-security` | API, access control, audit log, PII redaction, OWASP/GDPR/threat model, load test | merged |
-| 4 | `phase-4/groq-eval` | final measurement with hosted models (Groq gpt-oss-20b, -120b) on frozen code | this PR |
-| 5 | `phase-5/demo` | web demo: pick a case, see what the LLM wrote and what the verifier let through | next |
+| 4 | `phase-4/groq-eval` | final measurement with hosted models (Groq gpt-oss-20b, -120b) on frozen code | merged |
+| 5 | `phase-5/demo` | web demo: pick a case, see what the LLM wrote and what the verifier let through | this PR |
 | later | — | deployment to a public URL (Cloud Run, EU region) | after the repo phases |
 
 ## Quick start
 
 ```bash
 pip install -e ".[dev]"
-pytest                                   # 62 tests incl. the safety regression gate
+pytest                                   # 74 tests incl. the safety regression gate
 python -m evals.verifier_stress          # reproduces the table above
 
 # run the API locally (rule-based extractor, no model needed)
@@ -107,7 +115,7 @@ python scripts/make_api_key.py --id ehr-gateway --role summarizer --purpose summ
 python scripts/make_api_key.py --id dr-demo --role reviewer --patients '*' --merge infra/api_keys.local.json
 MEDGUARD_API_KEYS=@infra/api_keys.local.json uvicorn --factory medguard.api.app:create_app --port 8080
 MEDGUARD_KEY=<summarizer key> python scripts/demo_request.py G05
-# reviewer UI: http://localhost:8080/   API docs: http://localhost:8080/docs
+# demo: http://localhost:8080/   reviewer UI: http://localhost:8080/review   API docs: http://localhost:8080/docs
 ```
 
 ### Measure a real model locally
