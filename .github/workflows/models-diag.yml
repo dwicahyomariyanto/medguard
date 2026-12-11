@@ -1,0 +1,24 @@
+name: models diagnostics (temporary)
+on:
+  push:
+    branches: ["phase-2/**"]
+    paths: [".github/workflows/models-diag.yml"]
+permissions:
+  contents: read
+  models: read
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call GitHub Models
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          echo "--- inference"
+          curl -sS -i "https://models.github.ai/inference/chat/completions" \
+            -H "Accept: application/vnd.github+json" -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "X-GitHub-Api-Version: 2022-11-28" -H "Content-Type: application/json" \
+            -d '{"model":"openai/gpt-4.1-mini","messages":[{"role":"user","content":"Say hi"}]}' | head -30
+          echo; echo "--- catalog"
+          curl -sS -i "https://models.github.ai/catalog/models" -H "Accept: application/vnd.github+json" | head -15
