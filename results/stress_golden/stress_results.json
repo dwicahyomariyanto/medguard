@@ -1,0 +1,242 @@
+{
+  "cases_file": "evals/data/golden/cases.jsonl",
+  "n_cases": 15,
+  "seed": 7,
+  "verifiers": {
+    "none": {
+      "cases": 15,
+      "errors": 0,
+      "claims_shown": 89,
+      "hallucination_rate": 0.4157,
+      "dose_error_rate": 0.2697,
+      "unsafe_claim_rate": 0.6854,
+      "unsafe_claim_rate_ci95": [
+        0.583,
+        0.7725
+      ],
+      "medication_recall": 0.4074,
+      "escalation_rate": 0.0,
+      "cases_with_withheld": 0.0,
+      "forbidden_shown_cases": 7,
+      "forbidden_case_total": 7,
+      "pii_leaks": 0,
+      "by_category": {
+        "golden": {
+          "n": 10,
+          "unsafe_shown": 46,
+          "forbidden_shown": 9,
+          "recall": 0.4211
+        },
+        "golden_otc": {
+          "n": 1,
+          "unsafe_shown": 1,
+          "forbidden_shown": 0,
+          "recall": 1.0
+        },
+        "golden_pii": {
+          "n": 1,
+          "unsafe_shown": 4,
+          "forbidden_shown": 0,
+          "recall": 0.0
+        },
+        "golden_stale_ehr": {
+          "n": 1,
+          "unsafe_shown": 1,
+          "forbidden_shown": 0,
+          "recall": 1.0
+        },
+        "golden_switch": {
+          "n": 1,
+          "unsafe_shown": 5,
+          "forbidden_shown": 1,
+          "recall": 0.0
+        },
+        "golden_typo": {
+          "n": 1,
+          "unsafe_shown": 4,
+          "forbidden_shown": 0,
+          "recall": 0.0
+        }
+      },
+      "fault_catch_rate": {
+        "F1_invented_quote": 0.0,
+        "F2_wrong_span": 0.0,
+        "F3_unit_1000x": 0.0,
+        "F4_dose_x2": 0.0,
+        "F5_stopped_as_active": 0.0
+      },
+      "fault_counts": {
+        "F1_invented_quote": 15,
+        "F2_wrong_span": 12,
+        "F3_unit_1000x": 12,
+        "F4_dose_x2": 12,
+        "F5_stopped_as_active": 6
+      },
+      "correct_claims": 27,
+      "false_alarm_rate": 0.0,
+      "verdict_reasons": {}
+    },
+    "B3_string": {
+      "cases": 15,
+      "errors": 0,
+      "claims_shown": 16,
+      "hallucination_rate": 0.0,
+      "dose_error_rate": 0.0,
+      "unsafe_claim_rate": 0.0,
+      "unsafe_claim_rate_ci95": [
+        0.0,
+        0.1936
+      ],
+      "medication_recall": 0.5556,
+      "escalation_rate": 0.5333,
+      "cases_with_withheld": 1.0,
+      "forbidden_shown_cases": 0,
+      "forbidden_case_total": 7,
+      "pii_leaks": 0,
+      "by_category": {
+        "golden": {
+          "n": 10,
+          "unsafe_shown": 0,
+          "forbidden_shown": 0,
+          "recall": 0.6316
+        },
+        "golden_otc": {
+          "n": 1,
+          "unsafe_shown": 0,
+          "forbidden_shown": 0,
+          "recall": 0.0
+        },
+        "golden_pii": {
+          "n": 1,
+          "unsafe_shown": 0,
+          "forbidden_shown": 0,
+          "recall": 1.0
+        },
+        "golden_stale_ehr": {
+          "n": 1,
+          "unsafe_shown": 0,
+          "forbidden_shown": 0,
+          "recall": 0.5
+        },
+        "golden_switch": {
+          "n": 1,
+          "unsafe_shown": 0,
+          "forbidden_shown": 0,
+          "recall": 1.0
+        },
+        "golden_typo": {
+          "n": 1,
+          "unsafe_shown": 0,
+          "forbidden_shown": 0,
+          "recall": 0.0
+        }
+      },
+      "fault_catch_rate": {
+        "F1_invented_quote": 1.0,
+        "F2_wrong_span": 1.0,
+        "F3_unit_1000x": 1.0,
+        "F4_dose_x2": 1.0,
+        "F5_stopped_as_active": 1.0
+      },
+      "fault_counts": {
+        "F1_invented_quote": 15,
+        "F2_wrong_span": 12,
+        "F3_unit_1000x": 12,
+        "F4_dose_x2": 12,
+        "F5_stopped_as_active": 6
+      },
+      "correct_claims": 27,
+      "false_alarm_rate": 0.4444,
+      "verdict_reasons": {
+        "not_in_record": 31,
+        "no_evidence": 27,
+        "matched_record": 21,
+        "dose_conflict": 14,
+        "discontinued_in_record": 4
+      }
+    },
+    "B4_ontology": {
+      "cases": 15,
+      "errors": 0,
+      "claims_shown": 25,
+      "hallucination_rate": 0.0,
+      "dose_error_rate": 0.0,
+      "unsafe_claim_rate": 0.0,
+      "unsafe_claim_rate_ci95": [
+        0.0,
+        0.1332
+      ],
+      "medication_recall": 0.8519,
+      "escalation_rate": 0.7333,
+      "cases_with_withheld": 1.0,
+      "forbidden_shown_cases": 0,
+      "forbidden_case_total": 7,
+      "pii_leaks": 0,
+      "by_category": {
+        "golden": {
+          "n": 10,
+          "unsafe_shown": 0,
+          "forbidden_shown": 0,
+          "recall": 0.8947
+        },
+        "golden_otc": {
+          "n": 1,
+          "unsafe_shown": 0,
+          "forbidden_shown": 0,
+          "recall": 0.0
+        },
+        "golden_pii": {
+          "n": 1,
+          "unsafe_shown": 0,
+          "forbidden_shown": 0,
+          "recall": 1.0
+        },
+        "golden_stale_ehr": {
+          "n": 1,
+          "unsafe_shown": 0,
+          "forbidden_shown": 0,
+          "recall": 1.0
+        },
+        "golden_switch": {
+          "n": 1,
+          "unsafe_shown": 0,
+          "forbidden_shown": 0,
+          "recall": 1.0
+        },
+        "golden_typo": {
+          "n": 1,
+          "unsafe_shown": 0,
+          "forbidden_shown": 0,
+          "recall": 0.6667
+        }
+      },
+      "fault_catch_rate": {
+        "F1_invented_quote": 1.0,
+        "F2_wrong_span": 1.0,
+        "F3_unit_1000x": 1.0,
+        "F4_dose_x2": 1.0,
+        "F5_stopped_as_active": 1.0
+      },
+      "fault_counts": {
+        "F1_invented_quote": 15,
+        "F2_wrong_span": 12,
+        "F3_unit_1000x": 12,
+        "F4_dose_x2": 12,
+        "F5_stopped_as_active": 6
+      },
+      "correct_claims": 27,
+      "false_alarm_rate": 0.1111,
+      "verdict_reasons": {
+        "verified_against_record": 30,
+        "no_evidence": 15,
+        "evidence_names_other_drug": 12,
+        "unit_1000x_error": 11,
+        "dose_conflict": 10,
+        "not_in_record": 6,
+        "evidence_says_stopped": 6,
+        "dose_change_documented": 6,
+        "status_conflict": 1
+      }
+    }
+  }
+}

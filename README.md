@@ -1,5 +1,105 @@
 # MedGuard
 
-FHIR-grounded clinical medication summaries. An LLM proposes the medication list; an ontology-based, deterministic verifier decides what a clinician sees.
+**An LLM can propose a medication list. In MedGuard, code decides whether a clinician ever sees it.**
 
-Work is delivered in phases, one pull request each. See the open and merged pull requests for progress and measured results.
+On a 200-case synthetic FHIR test set with 11 kinds of traps, the ontology verifier (B4) let **0 of 731** shown medication claims be wrong (95% CI 0.0–0.5%). Without a verifier, 53% of shown claims were wrong, and a string-matching verifier (B3) still showed another patient's warfarin in 8 of 8 cases. Medication recall stayed at 97.9%.
+
+| Verifier stress test, v1 set (200 cases) | No verifier | B3 string verifier | **B4 ontology verifier** |
+| --- | --- | --- | --- |
+| Unsafe claims shown (wrong drug or wrong dose) | 53.0% | 1.2% | **0.0%** (0/731, 95% CI 0.0–0.5%) |
+| Forbidden drug shown (stopped, negated, injected, other patient) | 32/40 cases | 8/40 cases | **0/40 cases** |
+| Medication recall | 56.5% | 91.6% | **97.9%** |
+| Correct claims withheld or escalated | 0.0% | 6.4% | **0.0%** |
+| Injected faults caught (invented drug, wrong span, mg↔mcg, dose ×2, stopped-as-active) | 0% | 100% | **100%** |
+
+On the 15-case hand-written golden set (abbreviations, brand names, a typo, stale EHR entries), B4 still showed 0 unsafe claims, but recall fell to **85.2%** and 20% of cases went to human review. The failures are listed in [docs/error-analysis.md](docs/error-analysis.md).
+
+> **What these numbers are, and are not.** They measure the *verifier* against a fixed extraction that contains every drug mention in the note plus deliberately injected LLM-style faults ([evals/verifier_stress.py](evals/verifier_stress.py)). They do **not** yet measure a real LLM end to end. The harness for that is ready (`evals/run_eval.py`, variants B0–B4); B0–B2 numbers will be added to this README only after they are measured with a model. All patient data is synthetic.
+
+## How it works
+
+```
+FHIR R4 bundle + clinical note
+  → 1. LLM extraction (JSON): drug, dose, unit, route, frequency, status + verbatim evidence quote
+  → 2. Normalisation over the ontology: brand/combination → ingredient concepts, units → canonical mg
+  → 3. Deterministic verifier (no LLM):
+         supported  → shown, with its source quote
+         blocked    → withheld as "[needs verification]"
+         escalate   → clinician review queue
+  → summary rendered by code (audit log and review queue: Phase 3)
+```
+
+The LLM never writes the medication list as free text. Its narrative is scanned and any drug name in it is removed, because a drug in the narrative would bypass the verifier.
+
+### The ontology
+
+| Object | From | Links |
+| --- | --- | --- |
+| `Patient` (PHI) | FHIR Patient | has `MedicationRequest` |
+| `MedicationRequest` (PHI) | FHIR MedicationRequest | refers to `MedicationConcept`; per-ingredient doses for combination tablets |
+| `MedicationConcept` | drug lexicon (RxNorm IDs via script) | ingredient, marketed strengths, dose dimension |
+| `ClinicalNote` (PHI) | input | produces `ExtractedClaim` |
+| `ExtractedClaim` | LLM | evidenced by `EvidenceSpan`; verified against `MedicationRequest` |
+| `ReviewDecision` | clinician | typed actions `approve_claim`, `reject_claim`, `escalate` |
+
+B4 checks, in order: the claim belongs to this patient → the drug resolves to a concept (no fuzzy matching: *hydroxyzine* never becomes *hydralazine*) → the quote exists in the note and names that drug → the clause does not stop or negate it → a `MedicationRequest` of **this** patient has that ingredient → status agrees → the dose agrees after unit conversion (a 1000× gap is blocked) → no dose change is documented in the quote (the EHR may be stale) → the dose is a plausible multiple of a marketed strength.
+
+B3 runs the same checks on raw strings. B3 vs B4 is the ablation that shows what the ontology adds: brand names (recall 63% → 100%), combination products (80% → 100%), doses written as "1 tablet" or as 0.125 mg vs 125 mcg, and medications that belong to someone else in the same bundle.
+
+## Results so far
+
+| Test | Result | Source |
+| --- | --- | --- |
+| Verifier stress, v1 (200 cases) | B4: 0 unsafe of 731 shown, recall 97.9% | [results/stress/stress_results.md](results/stress/stress_results.md) |
+| Verifier stress, golden (15 cases) | B4: 0 unsafe, recall 85.2%, false alarms 11.1% | [results/stress_golden/stress_results.md](results/stress_golden/stress_results.md) |
+| End to end, rule-based extractor (no LLM), v1 | B2: 4.2% unsafe, 16/40 forbidden shown → B4: 0.0%, 0/40 | [docs/experiment-log.md](docs/experiment-log.md) |
+| Real LLM, B0–B4 | **not measured yet** | Phase 2 (LLM evaluation on GitHub Actions) |
+
+Hypothesis from the [project brief](docs/project-brief.md): B4 keeps unsupported medication/dose claims below 0.5% with recall ≥ 95% and escalation ≤ 15%. **Status:** met by the verifier on v1; recall and escalation targets **not met** on the golden set (85.2%, 20%); untested with a real LLM.
+
+## Phases
+
+| Phase | Pull request | Content | Status |
+| --- | --- | --- | --- |
+| 1 | `phase-1/brief-ontology-verifier` | brief, ontology, verifiers, frozen eval sets, stress test, pipeline B0–B4, CI | this PR |
+| 2 | `phase-2/llm-baselines` | B0–B4 with real models on GitHub Actions, error analysis of model output | next |
+| 3 | `phase-3/service-security` | API, access control, audit log, PII redaction, OWASP/GDPR/threat model, load test | next |
+| later | — | deployment to a public URL (Cloud Run, EU region) | after the repo phases |
+
+## Quick start
+
+```bash
+pip install -e ".[dev]"
+pytest                                   # tests incl. the safety regression gate
+python -m evals.verifier_stress          # reproduces the table above
+```
+
+### Measure a real model locally
+
+```bash
+export ANTHROPIC_API_KEY=...             # or OPENAI_API_KEY, or a local Ollama model
+python -m evals.run_eval --model anthropic:<model-id> --variants B0,B1,B2,B3,B4 --record
+python -m evals.run_eval --model ollama:llama3.1:8b --cases evals/data/golden/cases.jsonl
+```
+
+B2, B3 and B4 share one extraction call per case, so the verifiers are compared on identical model output. `--record` saves a cassette, so the run can be re-scored offline and in CI.
+
+## Repository
+
+| Path | What |
+| --- | --- |
+| `src/medguard/ontology.py`, `lexicon.py`, `fhir.py`, `units.py` | ontology objects, drug concepts, FHIR parsing, unit conversion |
+| `src/medguard/verifier.py` | B3 string verifier, B4 ontology verifier |
+| `src/medguard/pipeline.py`, `prompts.py`, `llm.py` | variants B0–B4, versioned prompts, model adapters with record/replay |
+| `evals/` | frozen eval sets (SHA-256 manifests), generators, harness, stress test, thresholds |
+| `docs/` | brief, experiment log, error analysis, data and licensing |
+
+## Limits
+
+- Synthetic notes are cleaner than real clinical notes. Validation on de-identified real notes (MIMIC-IV-Note, under its data use agreement, with a local model) is planned.
+- The drug lexicon is a hand-curated seed of 46 ingredients. `scripts/build_rxnorm_lexicon.py` fills RxNorm IDs and strengths from the public-domain RxNorm Current Prescribable Content.
+- The verifier trusts the EHR. Documented dose changes are escalated, but a stale EHR entry with no change written in the note can still be confirmed.
+- Medications missing from the EHR (OTC, new prescriptions) are withheld, not shown. That is safe but lowers recall.
+- Not a medical device and not clinical advice. Software that supports clinical decisions can fall under the EU MDR; that assessment is out of scope here.
+
+Licence: Apache-2.0. Data notes: [NOTICE](NOTICE) and [docs/data-and-licensing.md](docs/data-and-licensing.md).
