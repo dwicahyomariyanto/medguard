@@ -4,7 +4,7 @@ name: LLM evaluation
 # endpoints are reachable, and commits the results back to the branch.
 # "auth": "ollama" runs an open-weight model on the runner itself (no key needed).
 # "github_token" uses GitHub Models with the workflow token; other providers use
-# the repository secret MED_API_KEY (or LLM_API_KEY).
+# the repository secret LLM_API_KEY.
 # Keys are never logged or committed.
 
 on:
@@ -36,7 +36,15 @@ jobs:
       - name: Find the request file added or changed in this push
         id: req
         run: |
+          # Merge commits only carry requests that already ran on another branch: never re-run them.
+          if [ "$(git rev-list --parents -n 1 HEAD | wc -w)" -gt 2 ]; then
+            echo "merge commit: nothing to run"; echo "file=" >> "$GITHUB_OUTPUT"; exit 0
+          fi
           file=$(git diff --name-only --diff-filter=AMR HEAD~1 HEAD -- 'evals/requests/*.json' | tail -1)
+          # Requests are immutable: if its results are already committed, do not overwrite them.
+          if [ -n "$file" ] && [ -d "results/llm_runs/$(basename "$file" .json)" ]; then
+            echo "results for $file already exist: nothing to run"; file=""
+          fi
           echo "file=$file" >> "$GITHUB_OUTPUT"
           echo "Request: $file"
           if [ -n "$file" ]; then echo "auth=$(jq -r '.auth // ""' "$file")" >> "$GITHUB_OUTPUT"; fi
@@ -50,7 +58,7 @@ jobs:
       - name: Run request
         if: steps.req.outputs.file != ''
         env:
-          LLM_API_KEY: ${{ secrets.MED_API_KEY || secrets.LLM_API_KEY }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PYTHONPATH: src:.
         run: python -m evals.run_request "${{ steps.req.outputs.file }}"
