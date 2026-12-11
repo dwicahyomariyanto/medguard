@@ -27,7 +27,7 @@ With the provider unreachable, every summary request waited **14.0 s** before fa
 
 | Action | Status |
 | --- | --- |
-| Bound the retry budget: 3 attempts, 1 s then 2 s; configurable via `MEDGUARD_LLM_ATTEMPTS`, `MEDGUARD_LLM_BACKOFF_S` | Done (commit e773005). Re-measured: fails closed after **3.0 s** |
+| Bound the retry budget: 3 attempts, 1 s then 2 s; configurable via `MEDGUARD_LLM_ATTEMPTS`, `MEDGUARD_LLM_BACKOFF_S` | Done (`_post_with_retry` in `src/medguard/llm.py`). Re-measured: fails closed after **3.0 s** |
 | Circuit breaker: after N consecutive failures, fail immediately for 30 s | Open |
 | Fallback model (local open-weight model) selected automatically when the breaker is open | Open |
 | Alert when the summary error rate is above 5% for 5 minutes | Open (runbook threshold defined) |
