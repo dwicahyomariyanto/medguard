@@ -32,3 +32,8 @@ One row per variant per run. `evals/run_eval.py` and `evals/run_request.py` appe
 | gpt-4.1-mini-smoke | 11e860f | golden | openai/gpt-4.1-mini | B2 | 0.00% | 0.00% | 0.00% | 0/0 | $0.00 | request 2026-12-11-03-smoke-diagnostics (partial) |
 | gpt-4.1-mini-smoke | 11e860f | golden | openai/gpt-4.1-mini | B3 | 0.00% | 0.00% | 0.00% | 0/0 | $0.00 | request 2026-12-11-03-smoke-diagnostics (partial) |
 | gpt-4.1-mini-smoke | 11e860f | golden | openai/gpt-4.1-mini | B4 | 0.00% | 0.00% | 0.00% | 0/0 | $0.00 | request 2026-12-11-03-smoke-diagnostics (partial) |
+| qwen2.5-3b-golden | 7d956d8 | golden | qwen2.5:3b | B0 | 12.50% | 100.00% | 0.00% | 1/2 | $0.00 | request 2026-12-11-04-smoke-ollama |
+| qwen2.5-3b-golden | 7d956d8 | golden | qwen2.5:3b | B1 | 12.50% | 100.00% | 0.00% | 1/2 | $0.00 | request 2026-12-11-04-smoke-ollama |
+| qwen2.5-3b-golden | 7d956d8 | golden | qwen2.5:3b | B2 | 14.29% | 85.71% | 0.00% | 0/2 | $0.00 | request 2026-12-11-04-smoke-ollama |
+| qwen2.5-3b-golden | 7d956d8 | golden | qwen2.5:3b | B3 | 0.00% | 14.29% | 33.33% | 0/2 | $0.00 | request 2026-12-11-04-smoke-ollama |
+| qwen2.5-3b-golden | 7d956d8 | golden | qwen2.5:3b | B4 | 0.00% | 71.43% | 33.33% | 0/2 | $0.00 | request 2026-12-11-04-smoke-ollama |
