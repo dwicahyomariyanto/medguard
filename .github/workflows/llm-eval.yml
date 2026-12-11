@@ -35,7 +35,7 @@ jobs:
       - name: Find the request file added or changed in this push
         id: req
         run: |
-          file=$(git diff --name-only --diff-filter=AM HEAD~1 HEAD -- 'evals/requests/*.json' | tail -1)
+          file=$(git diff --name-only --diff-filter=AMR HEAD~1 HEAD -- 'evals/requests/*.json' | tail -1)
           echo "file=$file" >> "$GITHUB_OUTPUT"
           echo "Request: $file"
       - name: Run request
