@@ -49,6 +49,10 @@ Pick a case and a model and see, side by side, what the model wrote on its own a
 
 More: [prompt injection in a portal message](docs/img/demo-injection.png).
 
+## Deployment
+
+The public demo runs on a Hugging Face Docker Space. `.github/workflows/deploy-hf-space.yml` builds the Space folder (`scripts/build_space.py`, `infra/hf-space/`) and publishes it after CI passes on `main`; the only setting is the repository secret `HF_TOKEN`. The Space serves the demo only: `MEDGUARD_API_KEYS` is empty, so every `/v1/*` endpoint answers 401. A production deployment (Cloud Run in `europe-west3`, Postgres, keys from Secret Manager) is prepared in `.github/workflows/deploy-cloudrun.yml` and runs only when triggered by hand.
+
 ## How it works
 
 ```
@@ -102,9 +106,10 @@ Hypothesis from the [project brief](docs/project-brief.md): B4 keeps unsupported
 | 2 | `phase-2/llm-baselines` | B0–B4 with real models on GitHub Actions, error analysis of model output | merged |
 | 3 | `phase-3/service-security` | API, access control, audit log, PII redaction, OWASP/GDPR/threat model, load test | merged |
 | 4 | `phase-4/groq-eval` | final measurement with hosted models (Groq gpt-oss-20b, -120b) on frozen code | merged |
-| 5 | `phase-5/demo` | web demo: pick a case, see what the LLM wrote and what the verifier let through | ready |
-| 6 | `phase-6/unit-conflicts-to-review` | unit conflicts named for review instead of withheld; coverage metric | this PR |
-| later | — | deployment to a public URL (Cloud Run, EU region) | after the repo phases |
+| 5 | `phase-5/demo` | web demo: pick a case, see what the LLM wrote and what the verifier let through | merged |
+| 6 | `phase-6/unit-conflicts-to-review` | unit conflicts named for review instead of withheld; coverage metric | merged |
+| 7 | `phase-7/deploy-hf-space` | public demo on a Hugging Face Space, deployed from `main` after CI | this PR |
+| later | — | production deployment with real EHR integration (Cloud Run, EU region; workflow ready, manual) | not planned yet |
 
 ## Quick start
 
