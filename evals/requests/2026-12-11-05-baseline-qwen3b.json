@@ -1,0 +1,11 @@
+{
+  "auth": "ollama",
+  "timeout_s": 900,
+  "max_consecutive_errors": 6,
+  "runs": [
+    {"label": "qwen2.5-3b-golden", "model": "qwen2.5:3b", "variants": "B0,B1,B2,B3,B4",
+     "cases": "evals/data/golden/cases.jsonl"},
+    {"label": "qwen2.5-3b-v1-strat4", "model": "qwen2.5:3b", "variants": "B0,B1,B2,B3,B4",
+     "cases": "evals/data/v1/cases.jsonl", "per_category": 4}
+  ]
+}
