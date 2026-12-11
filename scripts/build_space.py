@@ -1,6 +1,6 @@
 """Assemble the Hugging Face Space folder: the package, the Space Dockerfile and Space README.
 
-    python scripts/build_space.py build/space
+python scripts/build_space.py build/space
 """
 
 from __future__ import annotations
