@@ -8,7 +8,7 @@ Design note for a deployment with EU healthcare data. It is not legal advice; a 
 
 | Principle | Design decision |
 | --- | --- |
-| Data minimisation | Only `Patient`, `MedicationRequest` and `Condition` are read. The note is processed in memory and never stored. |
+| Data minimisation | Only `Patient`, `MedicationRequest` and `Condition` are read, and from the EHR only for the one patient asked for (`FhirClient.patient_bundle`; other patients' resources are dropped even if the server returns them). The note is processed in memory and never stored. |
 | Pseudonymisation (Art. 4(5), 32) | Patient ids stored as HMAC-SHA256 with a key held in Secret Manager. Evidence quotes are redacted before storage. |
 | Purpose limitation | Every request carries a purpose; only `summarization` is accepted, and only for principals granted that purpose (`rbac.py`). |
 | Storage limitation | Summaries and claims: proposed 90 days. Audit log: proposed 6 years (hashes, ids and reasons only, no PHI). Values for the controller to confirm. |

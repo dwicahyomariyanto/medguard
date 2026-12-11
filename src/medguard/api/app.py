@@ -24,10 +24,11 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 
 from medguard import __version__, demo
+from medguard.fhir_client import FhirClient, FhirError, PatientNotFound
 from medguard.llm import client_from_spec
 from medguard.observability import log, setup_logging
 from medguard.rbac import AccessDenied, Principal, Role
-from medguard.service import MedGuardService, NotFound
+from medguard.service import BadRequest, MedGuardService, NotFound
 from medguard.store import Store
 
 MAX_BODY_BYTES = int(os.environ.get("MAX_BODY_BYTES", 1_000_000))
@@ -82,7 +83,7 @@ class RateLimiter:
 
 class SummaryRequest(BaseModel):
     patient_id: str = Field(min_length=1, max_length=100)
-    bundle: dict[str, Any]
+    bundle: dict[str, Any] | None = None  # omit to read the record from the configured FHIR server
     note: str = Field(min_length=1)
     purpose: str = "summarization"
 
@@ -103,7 +104,9 @@ def create_app(
     setup_logging()
     if service is None:
         model = os.environ.get("MEDGUARD_MODEL", "rules:extractor")
-        service = MedGuardService(Store(), client_from_spec(model), variant=os.environ.get("MEDGUARD_VARIANT", "B4"))
+        service = MedGuardService(
+            Store(), client_from_spec(model), variant=os.environ.get("MEDGUARD_VARIANT", "B4"), fhir=FhirClient.from_env()
+        )
     principals = keys if keys is not None else _load_keys()
     limiter = RateLimiter(rate_per_minute or int(os.environ.get("RATE_LIMIT_PER_MIN", 60)))
 
@@ -139,13 +142,27 @@ def create_app(
 
     @app.get("/health")
     def health() -> dict[str, Any]:
-        return {"status": "ok", "version": __version__, "variant": service.variant, "model": service.client.model}
+        return {
+            "status": "ok",
+            "version": __version__,
+            "variant": service.variant,
+            "model": service.client.model,
+            "fhir_server": service.fhir is not None,
+        }
 
     @app.post("/v1/summaries")
     def create_summary(req: SummaryRequest, p: Principal = Depends(principal)) -> dict[str, Any]:
         if len(req.note) > MAX_NOTE_CHARS:
             raise HTTPException(413, f"note longer than {MAX_NOTE_CHARS} characters")
-        return service.summarize(p, req.patient_id, req.bundle, req.note, req.purpose)
+        try:
+            return service.summarize(p, req.patient_id, req.bundle, req.note, req.purpose)
+        except PatientNotFound as exc:
+            raise HTTPException(404, "patient not found on the FHIR server") from exc
+        except FhirError as exc:
+            log("fhir_error", reason=str(exc))
+            raise HTTPException(502, "FHIR server error") from exc
+        except BadRequest as exc:
+            raise HTTPException(422, str(exc)) from exc
 
     @app.get("/v1/reviews")
     def reviews(p: Principal = Depends(principal)) -> list[dict[str, Any]]:

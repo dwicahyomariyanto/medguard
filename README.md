@@ -49,6 +49,14 @@ Pick a case and a model and see, side by side, what the model wrote on its own a
 
 More: [prompt injection in a portal message](docs/img/demo-injection.png).
 
+## EHR integration (FHIR server)
+
+Instead of sending the patient's record with each request, the service can read it from the EHR's FHIR R4 API: set `FHIR_BASE_URL` (and `FHIR_TOKEN` for a bearer token) and omit `bundle` from `POST /v1/summaries`. Only the one patient's `Patient`, `MedicationRequest` and `Condition` resources are read, after the caller's access has been checked; the audit log records where the record came from ([`src/medguard/fhir_client.py`](src/medguard/fhir_client.py)).
+
+CI runs this against a real FHIR server (HAPI FHIR in a container, job `ehr`): all 215 synthetic patients are loaded, read back, and every verifier decision is compared with the decision made on the request bundle ([`evals/fhir_parity.py`](evals/fhir_parity.py)). Result: EHR_PARITY_RESULT
+
+Locally: `docker compose -f infra/docker-compose.yml up -d hapi`, then `python scripts/load_fhir.py --fhir http://localhost:8081/fhir`.
+
 ## Deployment
 
 The public demo runs on a Hugging Face **static** Space (Docker Spaces on free hardware need a PRO subscription). After CI passes on `main`, `.github/workflows/deploy-hf-space.yml` runs `scripts/build_static_demo.py`: every case × model result is computed by that commit's code, the same replay and verification the live API runs, and published with the page; the commit is shown on the page. The only setting is the repository secret `DEPLOY_API_KEY` (a Hugging Face write token). The API itself is not hosted there. A production deployment (Cloud Run in `europe-west3`, Postgres, keys from Secret Manager) is prepared in `.github/workflows/deploy-cloudrun.yml` and runs only when triggered by hand.

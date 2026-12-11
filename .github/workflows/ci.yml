@@ -33,6 +33,41 @@ jobs:
       - name: Dependency audit
         run: pip-audit --skip-editable
 
+  ehr:
+    # The same synthetic patients, read back from a real FHIR server (HAPI FHIR, R4).
+    # Fails if any verifier decision differs from the decision made on the request bundle.
+    runs-on: ubuntu-latest
+    needs: test
+    services:
+      hapi:
+        image: hapiproject/hapi:latest
+        ports: ["8080:8080"]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -e .
+      - name: Wait for HAPI FHIR
+        run: |
+          for i in $(seq 1 90); do
+            curl -fsS http://localhost:8080/fhir/metadata -o /tmp/cap.json && break; sleep 2
+          done
+          python -c "import json; c=json.load(open('/tmp/cap.json')); print(c['software']['name'], c['software'].get('version'), 'FHIR', c['fhirVersion'])" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: EHR parity (bundle vs FHIR server)
+        run: |
+          python -m evals.fhir_parity --fhir http://localhost:8080/fhir --out results/fhir_parity
+          cat results/fhir_parity/fhir_parity.md >> "$GITHUB_STEP_SUMMARY"
+      - name: API reads the record from the FHIR server
+        env:
+          FHIR_BASE_URL: http://localhost:8080/fhir
+          MEDGUARD_PSEUDONYM_KEY: ci-only
+          DATABASE_URL: sqlite:////tmp/ehr.db
+        run: python scripts/ehr_smoke.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: fhir-parity, path: results/fhir_parity/ }
+
   secrets:
     runs-on: ubuntu-latest
     permissions:
