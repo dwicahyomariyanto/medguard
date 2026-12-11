@@ -69,7 +69,7 @@ Next: a larger model (more calls per run, or `LLM_API_KEY` for a hosted model) t
 
 ## Hosted models: gpt-oss-20b and gpt-oss-120b (request 10, Groq, frozen code `de3b8b6`)
 
-Held-out measurement: no parsing, prompt or verifier change was made after the verifier was tuned on qwen2.5:3b output. `reasoning_effort=low`; 15 golden + 96 v1 cases (8 per category) per model; 1,224 model calls, no rate-limit stops, 1 malformed output.
+Held-out measurement: no parsing, prompt or verifier change was made after the verifier was tuned on qwen2.5:3b output. `reasoning_effort=low`; 15 golden + 96 v1 cases (8 per category) per model; 666 model calls (9 reused from the smoke test), no rate-limit stops, 1 malformed output.
 
 | v1 (96 cases) | 20b B0 | 20b B1 | 20b B2 | 20b **B4** | 120b B0 | 120b B1 | 120b B2 | 120b **B4** |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
