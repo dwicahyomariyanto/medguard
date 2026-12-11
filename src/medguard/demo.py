@@ -151,6 +151,7 @@ def _claim_view(c: ExtractedClaim, labels: dict[str, Any], lex: Lexicon, shown: 
         "status": c.status.value,
         "verdict": c.verdict.value if c.verdict else None,
         "reasons": [r for r in c.reasons],
+        "review_note": c.review_note or "",
         "evidence": c.evidence.quote if c.evidence else "",
         "shown": shown,
         "truth": _judge(c, labels, lex),

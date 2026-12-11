@@ -32,10 +32,11 @@ def test_combination_product(lex, record, note):
     assert set(out.ingredient_ids) == {"lisinopril", "hydrochlorothiazide"}
 
 
-def test_mcg_mg_swap_is_blocked(lex, record, note):
+def test_mcg_mg_swap_goes_to_review_with_both_doses(lex, record, note):
     c = claim("Synthroid", "Synthroid 50 mcg daily", 50, "mg")
     out = v4(lex, record, note, c)
-    assert out.verdict == Verdict.BLOCKED and "unit_1000x_error" in out.reasons
+    assert out.verdict == Verdict.ESCALATE and "unit_1000x_error" in out.reasons
+    assert out.review_note == "note 50 mg vs EHR 50 mcg: 1000x apart, likely mg/mcg error"
 
 
 def test_equivalent_units_are_accepted(lex, record, note):

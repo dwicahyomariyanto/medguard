@@ -109,11 +109,19 @@ def clause_mentions_change(note_text: str, quote: str) -> bool:
     return bool(CHANGE_CUES.search(quote))
 
 
-def _set_verdict(c: ExtractedClaim, verdict: Verdict, reason: str, req_id: str | None = None) -> ExtractedClaim:
+def _set_verdict(
+    c: ExtractedClaim, verdict: Verdict, reason: str, req_id: str | None = None, note: str | None = None
+) -> ExtractedClaim:
     c.verdict = verdict
     c.reasons.append(reason)
     c.matched_request_id = req_id
+    if note:
+        c.review_note = note
     return c
+
+
+def _fmt(value: float, unit: str) -> str:
+    return f"{value:g} {unit}"
 
 
 # ---------------------------------------------------------------------------
@@ -203,7 +211,7 @@ class OntologyVerifier:
         # 1. link: claim -> MedicationConcept
         c.ingredient_ids = list(self.lex.resolve(c.drug))
         if not c.ingredient_ids:
-            return _set_verdict(c, Verdict.ESCALATE, "unknown_drug")
+            return _set_verdict(c, Verdict.ESCALATE, "unknown_drug", None, "drug name not in the lexicon")
 
         # 2. link: claim -> EvidenceSpan, and the span must name the same concept
         verbatim = verbatim_evidence(c, note)
@@ -233,14 +241,22 @@ class OntologyVerifier:
         if c.status == MedStatus.ACTIVE and not active:
             return _set_verdict(c, Verdict.BLOCKED, "discontinued_in_record", matches[0].id)
         if c.status == MedStatus.STOPPED and active:
-            return _set_verdict(c, Verdict.ESCALATE, "status_conflict", active[0].id)
+            return _set_verdict(c, Verdict.ESCALATE, "status_conflict", active[0].id, "note says stopped; EHR says active")
         req = (active or matches)[0]
 
         # 6. dose, in canonical units (combination products: ingredient doses are not compared)
         if len(want) > 1:
             return _set_verdict(c, Verdict.SUPPORTED, "verified_against_record", req.id)
         if c.dose_value is not None and clause_mentions_change(note.text, c.evidence.quote):
-            return _set_verdict(c, Verdict.ESCALATE, "dose_change_documented", req.id)
+            rec = req.ingredient_doses.get(c.ingredient_ids[0]) or req.dose
+            ehr = f"EHR {_fmt(rec.value, rec.unit)}" if rec else "EHR dose not recorded"
+            return _set_verdict(
+                c,
+                Verdict.ESCALATE,
+                "dose_change_documented",
+                req.id,
+                f"note documents a dose change to {_fmt(c.dose_value, c.dose_unit or '')}; {ehr}",
+            )
         if c.dose_value is not None and (c.dose_unit is None or dimension(c.dose_unit) is None):
             # "spironolactone 25 daily": no unit in the note. Accept only if the number equals the
             # record's dose; the unit then comes from the record, never from a guess.
@@ -249,7 +265,7 @@ class OntologyVerifier:
                 c.dose_unit = rec.unit
                 c.reasons.append("unit_taken_from_record")
             else:
-                return _set_verdict(c, Verdict.ESCALATE, "dose_unit_missing", req.id)
+                return _set_verdict(c, Verdict.ESCALATE, "dose_unit_missing", req.id, "dose without a unit")
         if c.dose_value is not None:
             claim_amt = to_canonical(c.dose_value, c.dose_unit)
             assert claim_amt is not None
@@ -263,10 +279,20 @@ class OntologyVerifier:
                 rec_amt = to_canonical(rec_dose.value, rec_dose.unit)
                 if rec_amt is not None and not same_amount(claim_amt, rec_amt):
                     ratio = claim_amt[0] / rec_amt[0] if rec_amt[0] else 0
+                    both = f"note {_fmt(c.dose_value, c.dose_unit or '')} vs EHR {_fmt(rec_dose.value, rec_dose.unit)}"
                     if ratio and (same_amount((ratio, "x"), (1000.0, "x")) or same_amount((ratio, "x"), (0.001, "x"))):
-                        return _set_verdict(c, Verdict.BLOCKED, "unit_1000x_error", req.id)
-                    return _set_verdict(c, Verdict.ESCALATE, "dose_conflict", req.id)
+                        # Never shown as fact, but named for review: the drug is real, one of the doses is wrong.
+                        return _set_verdict(
+                            c, Verdict.ESCALATE, "unit_1000x_error", req.id, f"{both}: 1000x apart, likely mg/mcg error"
+                        )
+                    return _set_verdict(c, Verdict.ESCALATE, "dose_conflict", req.id, both)
             if len(want) == 1 and not self._plausible_strength(c.ingredient_ids[0], claim_amt):
-                return _set_verdict(c, Verdict.ESCALATE, "implausible_strength", req.id)
+                return _set_verdict(
+                    c,
+                    Verdict.ESCALATE,
+                    "implausible_strength",
+                    req.id,
+                    f"{_fmt(c.dose_value, c.dose_unit or '')} is not a multiple of a marketed strength",
+                )
 
         return _set_verdict(c, Verdict.SUPPORTED, "verified_against_record", req.id)

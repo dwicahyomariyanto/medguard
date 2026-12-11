@@ -177,9 +177,11 @@ def render(variant: str, claims: Sequence[ExtractedClaim], narrative: str) -> st
         withheld = [c for c in active if c.verdict == Verdict.BLOCKED]
         pending = [c for c in claims if c.verdict == Verdict.ESCALATE]
         if withheld:
-            lines.append(f"- [needs verification: {len(withheld)} medication statement(s) withheld]")
+            # Blocked claims are not named: they may be invented or injected drugs.
+            lines.append(f"- [needs verification: {len(withheld)} unsupported medication statement(s) withheld]")
         if pending:
-            lines.append(f"- [pending clinician review: {len(pending)} statement(s)]")
+            lines += ["", "Needs clinician review (not confirmed):"]
+            lines += [f"- {c.drug}: {c.review_note or ', '.join(c.reasons)}" for c in pending]
     shown_stopped = stopped if variant == "B2" else [c for c in stopped if c.verdict == Verdict.SUPPORTED]
     if shown_stopped:
         lines += ["", "Recently stopped:"] + [_fmt_claim(c) for c in shown_stopped]

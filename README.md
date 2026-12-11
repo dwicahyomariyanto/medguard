@@ -12,6 +12,8 @@ On 96 synthetic FHIR cases with 11 kinds of traps, two hosted models (gpt-oss-20
 | Medication recall, B4 | 94.2% | 94.5% |
 | Cases escalated to review, B4 | 8.3% | 8.3% |
 
+After the held-out run, one change was made (iteration 3): a 1000× unit conflict now goes to clinician review by name instead of being withheld silently. Re-scored on the same recorded output, **98.8–99.1%** of the patient's medications are either shown confirmed or named for review, still with 0 unsafe claims shown; every escalation (16.7% of cases) is a real note-vs-EHR conflict.
+
 Full tables and error analysis: [docs/error-analysis.md](docs/error-analysis.md). The verifier on its own was also stress-tested with a fixed extraction plus injected faults:
 
 | Verifier stress test, v1 set (200 cases) | No verifier | B3 string verifier | **B4 ontology verifier** |
@@ -100,7 +102,8 @@ Hypothesis from the [project brief](docs/project-brief.md): B4 keeps unsupported
 | 2 | `phase-2/llm-baselines` | B0–B4 with real models on GitHub Actions, error analysis of model output | merged |
 | 3 | `phase-3/service-security` | API, access control, audit log, PII redaction, OWASP/GDPR/threat model, load test | merged |
 | 4 | `phase-4/groq-eval` | final measurement with hosted models (Groq gpt-oss-20b, -120b) on frozen code | merged |
-| 5 | `phase-5/demo` | web demo: pick a case, see what the LLM wrote and what the verifier let through | this PR |
+| 5 | `phase-5/demo` | web demo: pick a case, see what the LLM wrote and what the verifier let through | ready |
+| 6 | `phase-6/unit-conflicts-to-review` | unit conflicts named for review instead of withheld; coverage metric | this PR |
 | later | — | deployment to a public URL (Cloud Run, EU region) | after the repo phases |
 
 ## Quick start
