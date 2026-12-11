@@ -1,0 +1,11 @@
+MedGuard
+Copyright 2026 MedGuard contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Third-party data:
+- When RxNorm identifiers are filled in (scripts/build_rxnorm_lexicon.py): This product uses publicly
+  available data courtesy of the U.S. National Library of Medicine (NLM), National Institutes of Health,
+  Department of Health and Human Services; NLM is not responsible for the product and does not endorse or
+  recommend this or any other product.
+- All patient data in this repository is synthetic and fictional.
