@@ -23,7 +23,8 @@ def test_b4_shows_only_verified_claims(lex, note, record, bundle_requests):
     res = run_variant("B4", client, note, record, lex, bundle_requests)
     assert [c.drug for c in res.shown_claims] == ["Glucophage"]
     assert "oxycodone" not in res.summary_text and "Synthroid 50 mg" not in res.summary_text
-    assert "needs verification: 2" in res.summary_text
+    assert "needs verification: 1" in res.summary_text  # oxycodone: withheld and never named
+    assert "Synthroid: note 50 mg vs EHR 50 mcg" in res.summary_text  # real drug, wrong unit: named for review
 
 
 def test_b2_without_verifier_shows_everything(lex, note, record):

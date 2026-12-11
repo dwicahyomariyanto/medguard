@@ -122,6 +122,7 @@ class ExtractedClaim(BaseModel):
     verdict: Verdict | None = None
     reasons: list[str] = Field(default_factory=list)
     matched_request_id: str | None = None
+    review_note: str | None = None  # what a reviewer needs to decide, e.g. "note 100 mg vs EHR 100 mcg"
     markings: list[Marking] = Field(default_factory=lambda: [Marking.REDACTED])
 
 

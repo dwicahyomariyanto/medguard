@@ -132,6 +132,7 @@ class MedGuardService:
                     "status": r.data["status"],
                     "verdict": r.verdict,
                     "reasons": r.data.get("reasons", []),
+                    "review_note": r.data.get("review_note"),
                 }
                 for r in claim_rows
             ],

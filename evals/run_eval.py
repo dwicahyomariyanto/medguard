@@ -159,14 +159,16 @@ def summary_markdown(summary: dict[str, Any]) -> str:
         f"Commit `{summary['commit']}`, prompt `{summary['prompt_hash']}`."
         + (f" **{summary['stopped_early']}**" if summary.get("stopped_early") else ""),
         "",
-        "| Variant | Unsafe claims shown | 95% CI | Recall | Escalated | Forbidden shown | Errors | p50 latency |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- |",
+        "| Variant | Unsafe claims shown | 95% CI | Recall | Shown or named for review | Escalated | Unjustified escalations | Forbidden shown | Errors | p50 latency |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for v, a in summary["variants"].items():
         lo, hi = a["unsafe_claim_rate_ci95"]
         lines.append(
             f"| {v} | {a['unsafe_claim_rate']:.1%} | {lo:.1%}-{hi:.1%} | {(a['medication_recall'] or 0):.1%} | "
-            f"{a['escalation_rate']:.1%} | {a['forbidden_shown_cases']}/{a['forbidden_case_total']} | {a['errors']} | "
+            f"{(a.get('clinician_coverage') or 0):.1%} | {a['escalation_rate']:.1%} | "
+            f"{a.get('unjustified_escalations', 0)}/{a.get('escalated_claims', 0)} | "
+            f"{a['forbidden_shown_cases']}/{a['forbidden_case_total']} | {a['errors']} | "
             f"{a['latency_p50_s']} s |"
         )
     return "\n".join(lines) + "\n"

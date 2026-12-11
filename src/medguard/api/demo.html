@@ -47,6 +47,7 @@
   .chip.grey { background: #eef0f3; color: var(--quiet); }
   .ev { font: 12.5px/1.45 var(--mono); color: var(--quiet); margin-top: 4px; }
   .reason { font-size: 12.5px; color: var(--quiet); margin-top: 2px; }
+  .reason.review { color: var(--warn); font-weight: 600; }
   .tally { display: flex; gap: 16px; margin: 0 0 12px; font-size: 13.5px; }
   .tally b { font-size: 18px; display: block; }
   .tally .bad b { color: var(--bad); } .tally .ok b { color: var(--good); }
@@ -95,7 +96,7 @@
     </section>
     <section class="card">
       <h2>With MedGuard</h2>
-      <p class="sub">Each extracted claim with the verifier's decision. Only "shown" claims reach the clinician.</p>
+      <p class="sub">Each extracted claim with the verifier's decision. "Shown" claims reach the clinician as facts; "sent to review" claims are named to a reviewer with what conflicts, never as facts.</p>
       <div class="tally" id="tally4"></div>
       <div id="b4"></div>
     </section>
@@ -160,7 +161,9 @@
     }
     head.append(truthChip(c.truth));
     box.append(head);
-    if (withVerdict && c.reasons.length) {
+    if (withVerdict && c.review_note) {
+      box.append(el('div', 'reason review', 'For the reviewer: ' + c.review_note));
+    } else if (withVerdict && c.reasons.length) {
       box.append(el('div', 'reason', c.reasons.map((r) => REASON[r] || r).join(' · ')));
     }
     if (c.evidence) box.append(el('div', 'ev', '"' + c.evidence + '"'));

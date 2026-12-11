@@ -62,6 +62,7 @@
     const reasons = el('div');
     for (const r of c.reasons || []) reasons.append(el('span', 'reason', r));
     box.append(reasons);
+    if (c.review_note) box.append(el('div', 'drug', c.review_note));
     if (c.evidence) box.append(el('blockquote', '', c.evidence.quote));
     const acts = el('div', 'actions');
     for (const [label, action, cls] of [['Approve', 'approve_claim', 'approve'], ['Reject', 'reject_claim', 'reject']]) {
