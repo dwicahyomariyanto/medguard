@@ -1,0 +1,12 @@
+.git
+.github
+results
+evals
+tests
+docs
+scripts
+*.db
+.venv
+**/__pycache__
+infra/api_keys.local.json
+.env

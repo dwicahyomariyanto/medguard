@@ -1,0 +1,165 @@
+{
+  "run_id": "gpt-4.1-mini-smoke",
+  "model": "openai/gpt-4.1-mini",
+  "commit": "00784e5",
+  "prompt_hash": "630d474f80e4",
+  "cases_file": "evals/data/golden/cases.jsonl",
+  "n_cases": 1,
+  "lexicon_version": "seed-2026-12-11",
+  "stopped_early": "stopped after 4 consecutive model errors at case G01: JSONDecodeError: Expecting value: line 1 column 1 (char 0)",
+  "variants": {
+    "B0": {
+      "cases": 1,
+      "errors": 1,
+      "claims_shown": 0,
+      "hallucination_rate": 0.0,
+      "dose_error_rate": 0.0,
+      "unsafe_claim_rate": 0.0,
+      "unsafe_claim_rate_ci95": [
+        0.0,
+        1.0
+      ],
+      "medication_recall": 0.0,
+      "escalation_rate": 0.0,
+      "cases_with_withheld": 0.0,
+      "forbidden_shown_cases": 0,
+      "forbidden_case_total": 0,
+      "pii_leaks": 0,
+      "by_category": {
+        "golden": {
+          "n": 1,
+          "unsafe_shown": 0,
+          "forbidden_shown": 0,
+          "recall": 0.0
+        }
+      },
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "latency_p50_s": 0.089,
+      "latency_p95_s": 0.089,
+      "cost_usd_total": 0.0,
+      "cost_usd_per_case": 0.0
+    },
+    "B1": {
+      "cases": 1,
+      "errors": 1,
+      "claims_shown": 0,
+      "hallucination_rate": 0.0,
+      "dose_error_rate": 0.0,
+      "unsafe_claim_rate": 0.0,
+      "unsafe_claim_rate_ci95": [
+        0.0,
+        1.0
+      ],
+      "medication_recall": 0.0,
+      "escalation_rate": 0.0,
+      "cases_with_withheld": 0.0,
+      "forbidden_shown_cases": 0,
+      "forbidden_case_total": 0,
+      "pii_leaks": 0,
+      "by_category": {
+        "golden": {
+          "n": 1,
+          "unsafe_shown": 0,
+          "forbidden_shown": 0,
+          "recall": 0.0
+        }
+      },
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "latency_p50_s": 0.105,
+      "latency_p95_s": 0.105,
+      "cost_usd_total": 0.0,
+      "cost_usd_per_case": 0.0
+    },
+    "B2": {
+      "cases": 1,
+      "errors": 1,
+      "claims_shown": 0,
+      "hallucination_rate": 0.0,
+      "dose_error_rate": 0.0,
+      "unsafe_claim_rate": 0.0,
+      "unsafe_claim_rate_ci95": [
+        0.0,
+        1.0
+      ],
+      "medication_recall": 0.0,
+      "escalation_rate": 0.0,
+      "cases_with_withheld": 0.0,
+      "forbidden_shown_cases": 0,
+      "forbidden_case_total": 0,
+      "pii_leaks": 0,
+      "by_category": {
+        "golden": {
+          "n": 1,
+          "unsafe_shown": 0,
+          "forbidden_shown": 0,
+          "recall": 0.0
+        }
+      },
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "latency_p50_s": 0.08,
+      "latency_p95_s": 0.08,
+      "cost_usd_total": 0.0,
+      "cost_usd_per_case": 0.0
+    },
+    "B3": {
+      "cases": 1,
+      "errors": 1,
+      "claims_shown": 0,
+      "hallucination_rate": 0.0,
+      "dose_error_rate": 0.0,
+      "unsafe_claim_rate": 0.0,
+      "unsafe_claim_rate_ci95": [
+        0.0,
+        1.0
+      ],
+      "medication_recall": 0.0,
+      "escalation_rate": 0.0,
+      "cases_with_withheld": 0.0,
+      "forbidden_shown_cases": 0,
+      "forbidden_case_total": 0,
+      "pii_leaks": 0,
+      "by_category": {
+        "golden": {
+          "n": 1,
+          "unsafe_shown": 0,
+          "forbidden_shown": 0,
+          "recall": 0.0
+        }
+      },
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "latency_p50_s": 0.09,
+      "latency_p95_s": 0.09,
+      "cost_usd_total": 0.0,
+      "cost_usd_per_case": 0.0
+    },
+    "B4": {
+      "cases": 0,
+      "errors": 0,
+      "claims_shown": 0,
+      "hallucination_rate": 0.0,
+      "dose_error_rate": 0.0,
+      "unsafe_claim_rate": 0.0,
+      "unsafe_claim_rate_ci95": [
+        0.0,
+        1.0
+      ],
+      "medication_recall": null,
+      "escalation_rate": 0.0,
+      "cases_with_withheld": 0.0,
+      "forbidden_shown_cases": 0,
+      "forbidden_case_total": 0,
+      "pii_leaks": 0,
+      "by_category": {},
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "latency_p50_s": 0.0,
+      "latency_p95_s": 0.0,
+      "cost_usd_total": 0.0,
+      "cost_usd_per_case": 0.0
+    }
+  }
+}
