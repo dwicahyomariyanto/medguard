@@ -8,7 +8,9 @@ RUN pip install --no-cache-dir --upgrade pip \
 
 FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8080
-RUN useradd --create-home --uid 10001 medguard
+# pick up Debian security fixes released after the base image was built
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/* \
+ && useradd --create-home --uid 10001 medguard
 COPY --from=build /wheels /wheels
 RUN pip install --no-cache-dir /wheels/* && rm -rf /wheels
 USER medguard

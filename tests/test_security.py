@@ -58,7 +58,7 @@ def test_policy_matrix(p, action, marking, pid, purpose, ok):
 
 
 def test_audit_chain_detects_tampering(tmp_path):
-    store = Store(f"sqlite:///{tmp_path}/a.db", pseudonym_key="k")
+    store = Store(f"sqlite:///{tmp_path}/a.db", "k")
     for i in range(5):
         store.audit("dr-a", "reviewer", "approve_claim", "ExtractedClaim", f"c{i}", "p1", {"i": i})
     assert store.verify_audit_chain() == (True, None)
@@ -69,8 +69,8 @@ def test_audit_chain_detects_tampering(tmp_path):
 
 
 def test_patient_ids_are_pseudonymised(tmp_path):
-    a = Store(f"sqlite:///{tmp_path}/a.db", pseudonym_key="k1").patient_ref("p1")
-    b = Store(f"sqlite:///{tmp_path}/b.db", pseudonym_key="k2").patient_ref("p1")
+    a = Store(f"sqlite:///{tmp_path}/a.db", "k1").patient_ref("p1")
+    b = Store(f"sqlite:///{tmp_path}/b.db", "k2").patient_ref("p1")
     assert a != b and "p1" not in a
 
 
@@ -81,7 +81,7 @@ KEYS = {"svc-key": SUMMARIZER, "rev-key": REVIEWER, "rev-b-key": OTHER_REVIEWER,
 
 @pytest.fixture()
 def api(tmp_path):
-    store = Store(f"sqlite:///{tmp_path}/api.db", pseudonym_key="test")
+    store = Store(f"sqlite:///{tmp_path}/api.db", "test")
     service = MedGuardService(store, RuleBasedClient(), variant="B4")
     keys = {hashlib.sha256(k.encode()).hexdigest(): p for k, p in KEYS.items()}
     app = create_app(service=service, keys=keys, rate_per_minute=30)
