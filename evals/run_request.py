@@ -21,6 +21,10 @@ Request format. "auth" picks the provider:
   ]
 }
 
+"extra" (merged into every request body, e.g. {"reasoning_effort": "low"}) and
+"max_tokens" (output budget) may be set per request or per run. They are not part
+of the cassette key, so give each configuration its own run label.
+
 Keys come only from environment variables (the workflow's GITHUB_TOKEN or the
 LLM_API_KEY repository secret) and are never written anywhere. Every response is stored in a cassette
 next to the results, so a run stopped by a quota limit resumes where it stopped
@@ -118,7 +122,14 @@ def main(path: Path) -> int:
     for run in req["runs"]:
         cases = select(load_cases(Path(run["cases"]), lex), run.get("limit", 0), run.get("per_category", 0))
         client = CassetteClient(
-            OpenAICompatClient(run["model"], base_url=_base_url(req), api_key=api_key, timeout=float(req.get("timeout_s", 120))),
+            OpenAICompatClient(
+                run["model"],
+                base_url=_base_url(req),
+                api_key=api_key,
+                timeout=float(req.get("timeout_s", 120)),
+                extra=run.get("extra") or req.get("extra"),
+                max_tokens=run.get("max_tokens") or req.get("max_tokens"),
+            ),
             Path("results/llm_runs/cassettes") / f"{run['label']}.jsonl",  # shared across requests: resumable
             sleep_s=float(req.get("sleep_s", 0)),
         )
