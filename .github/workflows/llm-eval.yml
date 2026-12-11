@@ -1,0 +1,64 @@
+name: LLM evaluation
+
+# Runs a request file from evals/requests/ on a GitHub runner, where model
+# endpoints are reachable, and commits the results back to the branch.
+# GitHub Models requests use the workflow's own GITHUB_TOKEN (models: read), so
+# they need no setup. Other providers use the repository secret LLM_API_KEY.
+# Keys are never logged or committed.
+
+on:
+  push:
+    branches: ["phase-*/**"]
+    paths: ["evals/requests/*.json"]
+
+permissions:
+  contents: write
+  models: read
+
+concurrency:
+  group: llm-eval-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -e .
+      - name: Find the request file added or changed in this push
+        id: req
+        run: |
+          file=$(git diff --name-only --diff-filter=AM HEAD~1 HEAD -- 'evals/requests/*.json' | tail -1)
+          echo "file=$file" >> "$GITHUB_OUTPUT"
+          echo "Request: $file"
+      - name: Run request
+        if: steps.req.outputs.file != ''
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PYTHONPATH: src:.
+        run: python -m evals.run_request "${{ steps.req.outputs.file }}"
+      - name: Commit results back to the branch
+        if: always() && steps.req.outputs.file != ''
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add results/llm_runs docs/experiment-log.md
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -m "results: LLM evaluation for ${{ steps.req.outputs.file }}"
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+      - name: Keep a copy as a workflow artifact
+        if: always() && steps.req.outputs.file != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: llm-eval
+          path: results/llm_runs
+          if-no-files-found: ignore
