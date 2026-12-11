@@ -27,3 +27,8 @@ One row per variant per run. `evals/run_eval.py` and `evals/run_request.py` appe
 | gpt-4.1-mini-smoke | 00784e5 | golden | openai/gpt-4.1-mini | B2 | 0.00% | 0.00% | 0.00% | 0/0 | $0.00 | request 2026-12-11-02-smoke-retry (partial) |
 | gpt-4.1-mini-smoke | 00784e5 | golden | openai/gpt-4.1-mini | B3 | 0.00% | 0.00% | 0.00% | 0/0 | $0.00 | request 2026-12-11-02-smoke-retry (partial) |
 | gpt-4.1-mini-smoke | 00784e5 | golden | openai/gpt-4.1-mini | B4 | 0.00% | 0.00% | 0.00% | 0/0 | $0.00 | request 2026-12-11-02-smoke-retry (partial) |
+| gpt-4.1-mini-smoke | 11e860f | golden | openai/gpt-4.1-mini | B0 | 0.00% | 0.00% | 0.00% | 0/0 | $0.00 | request 2026-12-11-03-smoke-diagnostics (partial) |
+| gpt-4.1-mini-smoke | 11e860f | golden | openai/gpt-4.1-mini | B1 | 0.00% | 0.00% | 0.00% | 0/0 | $0.00 | request 2026-12-11-03-smoke-diagnostics (partial) |
+| gpt-4.1-mini-smoke | 11e860f | golden | openai/gpt-4.1-mini | B2 | 0.00% | 0.00% | 0.00% | 0/0 | $0.00 | request 2026-12-11-03-smoke-diagnostics (partial) |
+| gpt-4.1-mini-smoke | 11e860f | golden | openai/gpt-4.1-mini | B3 | 0.00% | 0.00% | 0.00% | 0/0 | $0.00 | request 2026-12-11-03-smoke-diagnostics (partial) |
+| gpt-4.1-mini-smoke | 11e860f | golden | openai/gpt-4.1-mini | B4 | 0.00% | 0.00% | 0.00% | 0/0 | $0.00 | request 2026-12-11-03-smoke-diagnostics (partial) |
