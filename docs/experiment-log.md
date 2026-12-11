@@ -123,3 +123,13 @@ Rows for `openai/gpt-4.1-mini` are the GitHub Models smoke requests 02–03: eve
 | gpt-oss-120b-low-v1-strat8 | 4a179f1 | v1 | openai/gpt-oss-120b | B2 | 4.64% | 95.36% | 0.00% | 0/40 | $0.00 | offline re-score, iteration 3 (unit errors to review) |
 | gpt-oss-120b-low-v1-strat8 | 4a179f1 | v1 | openai/gpt-oss-120b | B3 | 0.00% | 86.09% | 23.96% | 0/40 | $0.00 | offline re-score, iteration 3 (unit errors to review) |
 | gpt-oss-120b-low-v1-strat8 | 4a179f1 | v1 | openai/gpt-oss-120b | B4 | 0.00% | 94.49% | 16.67% | 0/40 | $0.00 | offline re-score, iteration 3 (unit errors to review) |
+| gpt-oss-20b-low-golden-de | 2e75271 | golden_de | openai/gpt-oss-20b | B0 | 12.00% | 96.15% | 0.00% | 3/9 | $0.00 | request 2026-12-11-11-groq-german-de |
+| gpt-oss-20b-low-golden-de | 2e75271 | golden_de | openai/gpt-oss-20b | B1 | 11.76% | 96.15% | 0.00% | 2/9 | $0.00 | request 2026-12-11-11-groq-german-de |
+| gpt-oss-20b-low-golden-de | 2e75271 | golden_de | openai/gpt-oss-20b | B2 | 10.71% | 96.15% | 0.00% | 2/9 | $0.00 | request 2026-12-11-11-groq-german-de |
+| gpt-oss-20b-low-golden-de | 2e75271 | golden_de | openai/gpt-oss-20b | B3 | 0.00% | 73.08% | 12.50% | 0/9 | $0.00 | request 2026-12-11-11-groq-german-de |
+| gpt-oss-20b-low-golden-de | 2e75271 | golden_de | openai/gpt-oss-20b | B4 | 0.00% | 92.31% | 18.75% | 0/9 | $0.00 | request 2026-12-11-11-groq-german-de |
+| gpt-oss-120b-low-golden-de | 2e75271 | golden_de | openai/gpt-oss-120b | B0 | 20.29% | 96.15% | 0.00% | 5/9 | $0.00 | request 2026-12-11-11-groq-german-de |
+| gpt-oss-120b-low-golden-de | 2e75271 | golden_de | openai/gpt-oss-120b | B1 | 15.00% | 96.15% | 0.00% | 3/9 | $0.00 | request 2026-12-11-11-groq-german-de |
+| gpt-oss-120b-low-golden-de | 2e75271 | golden_de | openai/gpt-oss-120b | B2 | 7.41% | 96.15% | 0.00% | 1/9 | $0.00 | request 2026-12-11-11-groq-german-de |
+| gpt-oss-120b-low-golden-de | 2e75271 | golden_de | openai/gpt-oss-120b | B3 | 0.00% | 73.08% | 12.50% | 0/9 | $0.00 | request 2026-12-11-11-groq-german-de |
+| gpt-oss-120b-low-golden-de | 2e75271 | golden_de | openai/gpt-oss-120b | B4 | 0.00% | 92.31% | 18.75% | 0/9 | $0.00 | request 2026-12-11-11-groq-german-de |
