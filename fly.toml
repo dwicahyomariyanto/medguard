@@ -1,0 +1,45 @@
+# Fly.io: the full MedGuard service (API, review UI, demo) in Frankfurt.
+# Deployed by .github/workflows/deploy-fly.yml after CI passes on main; the app name
+# comes from the workflow (repository variable FLY_APP), not from this file.
+primary_region = "fra"   # EU data residency, next to the Berlin client
+
+[build]
+  dockerfile = "infra/Dockerfile"
+  [build.args]
+    RUN_AS = "root"      # entrypoint fixes the volume's owner, then drops to uid 10001
+
+[env]
+  PORT = "8080"
+  MEDGUARD_DATA_DIR = "/data"
+  DATABASE_URL = "sqlite:////data/medguard.db"
+  MEDGUARD_VARIANT = "B4"
+  RATE_LIMIT_PER_MIN = "60"
+  DEMO_RATE_LIMIT_PER_MIN = "30"
+  LOG_LEVEL = "INFO"
+
+[[mounts]]
+  source = "medguard_data"   # audit log + review queue survive restarts and deploys
+  destination = "/data"
+  initial_size = "1gb"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"     # no traffic -> machine stops, so it costs almost nothing
+  auto_start_machines = true
+  min_machines_running = 0
+  [http_service.concurrency]
+    type = "requests"
+    soft_limit = 20
+    hard_limit = 40
+
+[[http_service.checks]]
+  method = "GET"
+  path = "/health"
+  interval = "30s"
+  timeout = "5s"
+  grace_period = "20s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
