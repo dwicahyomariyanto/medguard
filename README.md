@@ -51,7 +51,7 @@ More: [prompt injection in a portal message](docs/img/demo-injection.png).
 
 ## Deployment
 
-The public demo runs on a Hugging Face Docker Space. `.github/workflows/deploy-hf-space.yml` builds the Space folder (`scripts/build_space.py`, `infra/hf-space/`) and publishes it after CI passes on `main`; the only setting is the repository secret `HF_TOKEN`. The Space serves the demo only: `MEDGUARD_API_KEYS` is empty, so every `/v1/*` endpoint answers 401. A production deployment (Cloud Run in `europe-west3`, Postgres, keys from Secret Manager) is prepared in `.github/workflows/deploy-cloudrun.yml` and runs only when triggered by hand.
+The public demo runs on a Hugging Face Docker Space. `.github/workflows/deploy-hf-space.yml` builds the Space folder (`scripts/build_space.py`, `infra/hf-space/`) and publishes it after CI passes on `main`; the only setting is the repository secret `DEPLOY_API_KEY` (a Hugging Face write token). The Space serves the demo only: `MEDGUARD_API_KEYS` is empty, so every `/v1/*` endpoint answers 401. A production deployment (Cloud Run in `europe-west3`, Postgres, keys from Secret Manager) is prepared in `.github/workflows/deploy-cloudrun.yml` and runs only when triggered by hand.
 
 ## How it works
 

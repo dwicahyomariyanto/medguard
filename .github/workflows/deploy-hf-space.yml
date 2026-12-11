@@ -1,7 +1,7 @@
 name: deploy (Hugging Face Space)
 
 # Publishes the public demo to a Hugging Face Docker Space after CI passes on main.
-# Needs one repository secret: HF_TOKEN (a Hugging Face token with write access).
+# Needs one repository secret: DEPLOY_API_KEY (or HF_TOKEN), a Hugging Face token with write access.
 # The Space is created on first run as <hf-user>/medguard; set the repository
 # variable HF_SPACE (e.g. "someone/medguard") to use another name.
 on:
@@ -33,11 +33,11 @@ jobs:
         run: python scripts/build_space.py build/space
       - name: Create or update the Space
         env:
-          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_TOKEN: ${{ secrets.DEPLOY_API_KEY || secrets.HF_TOKEN }}
           HF_SPACE: ${{ vars.HF_SPACE }}
           COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: |
-          if [ -z "$HF_TOKEN" ]; then echo "HF_TOKEN secret is not set"; exit 1; fi
+          if [ -z "$HF_TOKEN" ]; then echo "DEPLOY_API_KEY secret is not set"; exit 1; fi
           pip install -q "huggingface_hub>=0.25"
           python - <<'PY'
           import os
