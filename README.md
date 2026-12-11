@@ -51,7 +51,7 @@ More: [prompt injection in a portal message](docs/img/demo-injection.png).
 
 ## Deployment
 
-The public demo runs on a Hugging Face Docker Space. `.github/workflows/deploy-hf-space.yml` builds the Space folder (`scripts/build_space.py`, `infra/hf-space/`) and publishes it after CI passes on `main`; the only setting is the repository secret `DEPLOY_API_KEY` (a Hugging Face write token). The Space serves the demo only: `MEDGUARD_API_KEYS` is empty, so every `/v1/*` endpoint answers 401. A production deployment (Cloud Run in `europe-west3`, Postgres, keys from Secret Manager) is prepared in `.github/workflows/deploy-cloudrun.yml` and runs only when triggered by hand.
+The public demo runs on a Hugging Face **static** Space (Docker Spaces on free hardware need a PRO subscription). After CI passes on `main`, `.github/workflows/deploy-hf-space.yml` runs `scripts/build_static_demo.py`: every case × model result is computed by that commit's code, the same replay and verification the live API runs, and published with the page; the commit is shown on the page. The only setting is the repository secret `DEPLOY_API_KEY` (a Hugging Face write token). The API itself is not hosted there. A production deployment (Cloud Run in `europe-west3`, Postgres, keys from Secret Manager) is prepared in `.github/workflows/deploy-cloudrun.yml` and runs only when triggered by hand.
 
 ## How it works
 
@@ -108,7 +108,7 @@ Hypothesis from the [project brief](docs/project-brief.md): B4 keeps unsupported
 | 4 | `phase-4/groq-eval` | final measurement with hosted models (Groq gpt-oss-20b, -120b) on frozen code | merged |
 | 5 | `phase-5/demo` | web demo: pick a case, see what the LLM wrote and what the verifier let through | merged |
 | 6 | `phase-6/unit-conflicts-to-review` | unit conflicts named for review instead of withheld; coverage metric | merged |
-| 7 | `phase-7/deploy-hf-space` | public demo on a Hugging Face Space, deployed from `main` after CI | this PR |
+| 7 | `phase-7/deploy-hf-space` | public demo on a Hugging Face static Space, deployed from `main` after CI | merged |
 | later | — | production deployment with real EHR integration (Cloud Run, EU region; workflow ready, manual) | not planned yet |
 
 ## Quick start
