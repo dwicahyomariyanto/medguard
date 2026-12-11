@@ -65,13 +65,3 @@ Rows for `openai/gpt-4.1-mini` are the GitHub Models smoke requests 02–03: eve
 | qwen2.5-3b-v1-strat4 | ee975b7 | v1 | qwen2.5:3b | B2 | 7.74% | 95.09% | 0.00% | 2/20 | $0.00 | offline re-score, iteration 2 |
 | qwen2.5-3b-v1-strat4 | ee975b7 | v1 | qwen2.5:3b | B3 | 0.00% | 70.55% | 12.50% | 0/20 | $0.00 | offline re-score, iteration 2 |
 | qwen2.5-3b-v1-strat4 | ee975b7 | v1 | qwen2.5:3b | B4 | 0.00% | 87.73% | 16.67% | 0/20 | $0.00 | offline re-score, iteration 2 |
-| qwen2.5-3b-golden | 25bcbf3 | golden | qwen2.5:3b | B0 | 8.33% | 96.30% | 0.00% | 3/7 | $0.00 | request 2026-12-11-05-baseline-qwen3b |
-| qwen2.5-3b-golden | 25bcbf3 | golden | qwen2.5:3b | B1 | 18.75% | 92.59% | 0.00% | 4/7 | $0.00 | request 2026-12-11-05-baseline-qwen3b |
-| qwen2.5-3b-golden | 25bcbf3 | golden | qwen2.5:3b | B2 | 3.70% | 96.30% | 0.00% | 0/7 | $0.00 | request 2026-12-11-05-baseline-qwen3b |
-| qwen2.5-3b-golden | 25bcbf3 | golden | qwen2.5:3b | B3 | 0.00% | 33.33% | 13.33% | 0/7 | $0.00 | request 2026-12-11-05-baseline-qwen3b |
-| qwen2.5-3b-golden | 25bcbf3 | golden | qwen2.5:3b | B4 | 0.00% | 74.07% | 20.00% | 0/7 | $0.00 | request 2026-12-11-05-baseline-qwen3b |
-| qwen2.5-3b-v1-strat4 | 25bcbf3 | v1 | qwen2.5:3b | B0 | 11.17% | 95.09% | 0.00% | 11/20 | $0.00 | request 2026-12-11-05-baseline-qwen3b |
-| qwen2.5-3b-v1-strat4 | 25bcbf3 | v1 | qwen2.5:3b | B1 | 6.63% | 96.93% | 0.00% | 9/20 | $0.00 | request 2026-12-11-05-baseline-qwen3b |
-| qwen2.5-3b-v1-strat4 | 25bcbf3 | v1 | qwen2.5:3b | B2 | 7.74% | 95.09% | 0.00% | 2/20 | $0.00 | request 2026-12-11-05-baseline-qwen3b |
-| qwen2.5-3b-v1-strat4 | 25bcbf3 | v1 | qwen2.5:3b | B3 | 0.00% | 70.55% | 12.50% | 0/20 | $0.00 | request 2026-12-11-05-baseline-qwen3b |
-| qwen2.5-3b-v1-strat4 | 25bcbf3 | v1 | qwen2.5:3b | B4 | 0.00% | 87.73% | 16.67% | 0/20 | $0.00 | request 2026-12-11-05-baseline-qwen3b |
