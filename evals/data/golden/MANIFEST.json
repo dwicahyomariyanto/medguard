@@ -1,0 +1,13 @@
+{
+  "categories": {
+    "golden": 10,
+    "golden_otc": 1,
+    "golden_pii": 1,
+    "golden_stale_ehr": 1,
+    "golden_switch": 1,
+    "golden_typo": 1
+  },
+  "file": "cases.jsonl",
+  "n": 15,
+  "sha256": "735256478fa0f30c129295aa2dbb760ca171e049b824dad5d212a27dd71e5f72"
+}
