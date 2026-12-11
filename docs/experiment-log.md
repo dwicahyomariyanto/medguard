@@ -13,6 +13,7 @@ Past rows are never edited. Component and operational runs are added by hand wit
 | 2026-12-11 | ad78eb7 | `GET /v1/audit/verify` after the load test | 3,955 entries, chain intact; PII scan of DB + logs: 0 hits |
 | 2026-12-11 | pre-repo | provider outage simulation, retry budget 4 attempts (2/4/8 s) | failed closed after 14.0 s |
 | 2026-12-11 | ad78eb7 | same, retry budget 3 attempts (1/2 s) | failed closed after 3.0 s |
+| 2026-12-11 | phase-9 | `python -m evals.fhir_parity --fhir http://localhost:8080/fhir` (HAPI FHIR, CI job `ehr`) | 1,668/1,668 verifier decisions identical (bundle vs server); fetch p50 13.3 ms, p95 20.8 ms; `scripts/ehr_smoke.py`: 15/15 golden cases identical via the API |
 
 ## Model runs
 

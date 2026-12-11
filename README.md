@@ -53,7 +53,7 @@ More: [prompt injection in a portal message](docs/img/demo-injection.png).
 
 Instead of sending the patient's record with each request, the service can read it from the EHR's FHIR R4 API: set `FHIR_BASE_URL` (and `FHIR_TOKEN` for a bearer token) and omit `bundle` from `POST /v1/summaries`. Only the one patient's `Patient`, `MedicationRequest` and `Condition` resources are read, after the caller's access has been checked; the audit log records where the record came from ([`src/medguard/fhir_client.py`](src/medguard/fhir_client.py)).
 
-CI runs this against a real FHIR server (HAPI FHIR in a container, job `ehr`): all 215 synthetic patients are loaded, read back, and every verifier decision is compared with the decision made on the request bundle ([`evals/fhir_parity.py`](evals/fhir_parity.py)). Result: EHR_PARITY_RESULT
+CI runs this against a real FHIR server (HAPI FHIR in a container, job `ehr`): all 215 synthetic patients are loaded, read back, and every verifier decision is compared with the decision made on the request bundle ([`evals/fhir_parity.py`](evals/fhir_parity.py)). Result on HAPI FHIR (R4): **1,668 of 1,668 decisions identical** (v1: 1,571 claims over 200 patients; golden: 97 claims over 15), reading one patient's record takes 13 ms at the median (21 ms p95) on the CI runner, and the API, called without a bundle for the 15 golden cases, returns the same verdicts with the audit chain intact.
 
 Locally: `docker compose -f infra/docker-compose.yml up -d hapi`, then `python scripts/load_fhir.py --fhir http://localhost:8081/fhir`.
 
