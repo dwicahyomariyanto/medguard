@@ -37,3 +37,13 @@ One row per variant per run. `evals/run_eval.py` and `evals/run_request.py` appe
 | qwen2.5-3b-golden | 7d956d8 | golden | qwen2.5:3b | B2 | 14.29% | 85.71% | 0.00% | 0/2 | $0.00 | request 2026-12-11-04-smoke-ollama |
 | qwen2.5-3b-golden | 7d956d8 | golden | qwen2.5:3b | B3 | 0.00% | 14.29% | 33.33% | 0/2 | $0.00 | request 2026-12-11-04-smoke-ollama |
 | qwen2.5-3b-golden | 7d956d8 | golden | qwen2.5:3b | B4 | 0.00% | 71.43% | 33.33% | 0/2 | $0.00 | request 2026-12-11-04-smoke-ollama |
+| qwen2.5-3b-golden | 00f1eb3 | golden | qwen2.5:3b | B0 | 8.33% | 96.30% | 0.00% | 3/7 | $0.00 | request 2026-12-11-05-baseline-qwen3b |
+| qwen2.5-3b-golden | 00f1eb3 | golden | qwen2.5:3b | B1 | 18.75% | 92.59% | 0.00% | 4/7 | $0.00 | request 2026-12-11-05-baseline-qwen3b |
+| qwen2.5-3b-golden | 00f1eb3 | golden | qwen2.5:3b | B2 | 14.81% | 85.19% | 0.00% | 0/7 | $0.00 | request 2026-12-11-05-baseline-qwen3b |
+| qwen2.5-3b-golden | 00f1eb3 | golden | qwen2.5:3b | B3 | 0.00% | 33.33% | 13.33% | 0/7 | $0.00 | request 2026-12-11-05-baseline-qwen3b |
+| qwen2.5-3b-golden | 00f1eb3 | golden | qwen2.5:3b | B4 | 0.00% | 59.26% | 33.33% | 0/7 | $0.00 | request 2026-12-11-05-baseline-qwen3b |
+| qwen2.5-3b-v1-strat4 | 00f1eb3 | v1 | qwen2.5:3b | B0 | 11.17% | 95.09% | 0.00% | 11/20 | $0.00 | request 2026-12-11-05-baseline-qwen3b |
+| qwen2.5-3b-v1-strat4 | 00f1eb3 | v1 | qwen2.5:3b | B1 | 6.63% | 96.93% | 0.00% | 9/20 | $0.00 | request 2026-12-11-05-baseline-qwen3b |
+| qwen2.5-3b-v1-strat4 | 00f1eb3 | v1 | qwen2.5:3b | B2 | 7.74% | 95.09% | 0.00% | 2/20 | $0.00 | request 2026-12-11-05-baseline-qwen3b |
+| qwen2.5-3b-v1-strat4 | 00f1eb3 | v1 | qwen2.5:3b | B3 | 0.00% | 58.28% | 8.33% | 0/20 | $0.00 | request 2026-12-11-05-baseline-qwen3b |
+| qwen2.5-3b-v1-strat4 | 00f1eb3 | v1 | qwen2.5:3b | B4 | 0.00% | 69.94% | 16.67% | 0/20 | $0.00 | request 2026-12-11-05-baseline-qwen3b |
