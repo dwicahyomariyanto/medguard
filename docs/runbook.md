@@ -24,8 +24,19 @@
 
 | Task | How |
 | --- | --- |
-| Add an API key | `python scripts/make_api_key.py --id <name> --role <role> --merge <keys.json>`; update the Secret Manager secret; redeploy |
+| Add an API key | `python scripts/make_api_key.py --id <name> --role <role> --merge <keys.json>`; put the JSON in the repository secret `MEDGUARD_API_KEYS` (Fly.io) or the Secret Manager secret (Cloud Run); redeploy |
 | Revoke a key | Remove its hash from the secret; redeploy |
 | Rotate the pseudonym key | Not in place: it changes every patient reference. Plan a migration with the DPO |
 | Update the drug lexicon | `python scripts/build_rxnorm_lexicon.py --zip <release.zip>`, review the generated report, open a PR; CI re-runs the safety gate |
 | Change the model or prompt | Run `evals.run_eval` on v1 and golden with `--record`, add rows to the experiment log, open a PR |
+
+## Fly.io
+
+| Task | How |
+| --- | --- |
+| Deploy | Automatic after CI passes on `main` (`deploy-fly.yml`); by hand: Actions → "deploy (Fly.io)" → Run workflow |
+| Logs | `fly logs --app <FLY_APP>` |
+| Roll back | `fly releases --app <FLY_APP>`, then `fly deploy --image <previous image>`; or revert the PR on `main` |
+| Verify the audit chain | `GET /v1/audit/verify` with an auditor key |
+| Back up the database | `fly ssh sftp get /data/medguard.db --app <FLY_APP>` (holds pseudonymised data only) |
+| Cost | idle machine is stopped (`auto_stop_machines`); volume 1 GB. Check the Fly dashboard's billing page |

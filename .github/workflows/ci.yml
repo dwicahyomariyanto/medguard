@@ -97,3 +97,15 @@ jobs:
         with: { image: "medguard:${{ github.sha }}", format: cyclonedx-json, output-file: sbom.cdx.json }
       - uses: actions/upload-artifact@v4
         with: { name: sbom, path: sbom.cdx.json }
+      - name: Fly.io variant starts and drops root (root-owned volume, like Fly mounts it)
+        run: |
+          docker build -q -f infra/Dockerfile --build-arg RUN_AS=root -t medguard-fly .
+          docker volume create mgdata
+          docker run -d --name mg -p 8080:8080 -v mgdata:/data \
+            -e MEDGUARD_DATA_DIR=/data -e DATABASE_URL=sqlite:////data/medguard.db medguard-fly
+          for i in $(seq 1 30); do curl -fsS localhost:8080/health && break; sleep 1; done
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/)" = "200"
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/v1/reviews)" = "401"
+          test "$(docker exec mg sh -c 'ps -o uid= -p 1 2>/dev/null || stat -c %u /proc/1' | tr -d ' ')" = "10001"
+          docker exec mg sh -c 'grep -q "NoNewPrivs:.*1" /proc/1/status && test -f /data/medguard.db'
+          docker rm -f mg
