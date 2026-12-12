@@ -2,7 +2,7 @@ name: deploy (Fly.io)
 
 # Deploys the full service (API, review UI, demo) to Fly.io, region fra (Frankfurt),
 # after CI passes on main. Needs one repository secret:
-#   FLY_API_TOKEN  an org token (`fly tokens create org`), so the workflow can create the app once.
+#   FLY_API_TOKEN (or FLY_API_KEY)  an org token (`fly tokens create org`), so the workflow can create the app once.
 # Optional repository variables:
 #   FLY_APP        app name (default: medguard-<repo owner>) -> https://<FLY_APP>.fly.dev
 #   MEDGUARD_MODEL extractor behind /v1/summaries (default rules:extractor, no LLM key needed)
@@ -28,7 +28,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     env:
-      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN || secrets.FLY_API_KEY }}
       APP: ${{ vars.FLY_APP || format('medguard-{0}', github.repository_owner) }}
       MODEL: ${{ vars.MEDGUARD_MODEL || 'rules:extractor' }}
       COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
