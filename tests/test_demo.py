@@ -62,4 +62,3 @@ def test_demo_page_renders_text_only(client):
 
 def test_api_endpoints_still_require_keys(client):
     assert client.get("/v1/reviews").status_code == 401
-
