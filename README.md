@@ -14,6 +14,14 @@ On 96 synthetic FHIR cases with 11 kinds of traps, two hosted models (gpt-oss-20
 
 After the held-out run, one change was made (iteration 3): a 1000× unit conflict now goes to clinician review by name instead of being withheld silently. Re-scored on the same recorded output, **98.8–99.1%** of the patient's medications are either shown confirmed or named for review, still with 0 unsafe claims shown; every escalation (16.7% of cases) is a real note-vs-EHR conflict.
 
+## Architecture
+
+![MedGuard architecture: clinical context and FHIR records feed a clinical ontology; the LLM only proposes claims, a deterministic verifier decides what is shown, withheld or sent to clinician review; security, observability and evaluation wrap every step](docs/img/architecture.png)
+
+The LLM proposes, the verifier decides. Clinical notes and the patient's FHIR record are mapped into one ontology (3–5). The model extracts claims with verbatim quotes, and deterministic code checks each one against the record (7). Each claim is shown, withheld or sent to clinician review (8). Access control, audit and evaluation sit around every step (1, 2, 6, 9). Details: [How it works](#how-it-works).
+
+## Measured results in detail
+
 Full tables and error analysis: [docs/error-analysis.md](docs/error-analysis.md). The verifier on its own was also stress-tested with a fixed extraction plus injected faults:
 
 | Verifier stress test, v1 set (200 cases) | No verifier | B3 string verifier | **B4 ontology verifier** |
