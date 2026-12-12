@@ -49,6 +49,14 @@ Pick a case and a model and see, side by side, what the model wrote on its own a
 
 More: [prompt injection in a portal message](docs/img/demo-injection.png).
 
+## EHR integration (FHIR server)
+
+Instead of sending the patient's record with each request, the service can read it from the EHR's FHIR R4 API: set `FHIR_BASE_URL` (and `FHIR_TOKEN` for a bearer token) and omit `bundle` from `POST /v1/summaries`. Only the one patient's `Patient`, `MedicationRequest` and `Condition` resources are read, after the caller's access has been checked; the audit log records where the record came from ([`src/medguard/fhir_client.py`](src/medguard/fhir_client.py)).
+
+CI runs this against a real FHIR server (HAPI FHIR in a container, job `ehr`): all 215 synthetic patients are loaded, read back, and every verifier decision is compared with the decision made on the request bundle ([`evals/fhir_parity.py`](evals/fhir_parity.py)). Result on HAPI FHIR (R4): **1,668 of 1,668 decisions identical** (v1: 1,571 claims over 200 patients; golden: 97 claims over 15), reading one patient's record takes 13 ms at the median (21 ms p95) on the CI runner, and the API, called without a bundle for the 15 golden cases, returns the same verdicts with the audit chain intact.
+
+Locally: `docker compose -f infra/docker-compose.yml up -d hapi`, then `python scripts/load_fhir.py --fhir http://localhost:8081/fhir`.
+
 ## Deployment
 
 The service (API, review UI, demo) is deployed to **Fly.io** in Frankfurt by `.github/workflows/deploy-fly.yml` after CI passes on `main`: one small machine that stops when idle, and a volume that keeps the audit log. It needs the repository secret `FLY_API_TOKEN` (or `FLY_API_KEY`); until that is set the workflow does nothing. `/v1/*` answers 401 unless API key hashes are set in the secret `MEDGUARD_API_KEYS` (see the runbook). Choice and sizing: [`docs/DECISIONS.md`](docs/DECISIONS.md) D4.
@@ -111,7 +119,8 @@ Hypothesis from the [project brief](docs/project-brief.md): B4 keeps unsupported
 | 5 | `phase-5/demo` | web demo: pick a case, see what the LLM wrote and what the verifier let through | merged |
 | 6 | `phase-6/unit-conflicts-to-review` | unit conflicts named for review instead of withheld; coverage metric | merged |
 | 7 | `phase-7/deploy-hf-space` | public demo on a Hugging Face static Space, deployed from `main` after CI | merged |
-| 8 | `phase-8/deploy-fly` | full service on Fly.io (Frankfurt), deployed from `main` after CI | this PR |
+| 8 | `phase-8/deploy-fly` | full service on Fly.io (Frankfurt), deployed from `main` after CI | merged |
+| 9 | `phase-9/fhir-server` | record read from a FHIR server (HAPI FHIR in CI); parity with request bundles | this PR |
 | later | — | production deployment with real EHR integration | not planned yet |
 
 ## Quick start

@@ -11,6 +11,7 @@ from typing import Any
 
 from medguard import prompts
 from medguard.fhir import parse_bundle
+from medguard.fhir_client import FhirClient
 from medguard.lexicon import Lexicon, load_lexicon
 from medguard.llm import LLMClient
 from medguard.observability import Tracer, log
@@ -27,6 +28,10 @@ class NotFound(LookupError):
     pass
 
 
+class BadRequest(ValueError):
+    """The request cannot be served as sent (answered 422)."""
+
+
 @dataclass
 class MedGuardService:
     store: Store
@@ -34,16 +39,30 @@ class MedGuardService:
     variant: str = "B4"
     lexicon: Lexicon | None = None
     tracer: Tracer | None = None
+    fhir: FhirClient | None = None  # EHR connection; when set, requests may omit the bundle
 
     def __post_init__(self) -> None:
         self.lexicon = self.lexicon or load_lexicon()
         self.tracer = self.tracer or Tracer()
 
     # ------------------------------------------------------------------
-    def summarize(self, p: Principal, patient_id: str, bundle: dict[str, Any], note_text: str, purpose: str) -> dict[str, Any]:
+    def summarize(
+        self, p: Principal, patient_id: str, bundle: dict[str, Any] | None, note_text: str, purpose: str
+    ) -> dict[str, Any]:
         authorize(p, Action.SUMMARIZE, purpose=purpose)
         authorize(p, Action.READ, Marking.PHI, patient_id=patient_id, purpose=purpose)
         assert self.lexicon is not None and self.tracer is not None
+        if bundle is None:
+            if self.fhir is None:
+                raise BadRequest("no bundle in the request and no FHIR server configured")
+            try:
+                with self.tracer.span("fhir_read", resource_types=["Patient", "MedicationRequest", "Condition"]):
+                    bundle = self.fhir.patient_bundle(patient_id)  # authorised above, before any read
+            except ValueError as exc:  # invalid FHIR id
+                raise BadRequest(str(exc)) from exc
+            record_source = "fhir_server"
+        else:
+            record_source = "request"
         records = parse_bundle(bundle, self.lexicon)
         if patient_id not in records:
             raise NotFound("patient_id not present in bundle")
@@ -105,6 +124,7 @@ class MedGuardService:
                 "prompt_hash": prompts.prompt_hash(),
                 "verdicts": counts,
                 "error": result.error,
+                "record_source": record_source,
             },
         )
         for c in result.claims:
@@ -122,6 +142,7 @@ class MedGuardService:
         return {
             "summary_id": summary_id,
             "variant": self.variant,
+            "record_source": record_source,
             "summary": result.summary_text,
             "claims": [
                 {
