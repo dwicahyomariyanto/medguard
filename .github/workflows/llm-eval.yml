@@ -4,7 +4,7 @@ name: LLM evaluation
 # endpoints are reachable, and commits the results back to the branch.
 # "auth": "ollama" runs an open-weight model on the runner itself (no key needed).
 # "github_token" uses GitHub Models with the workflow token; other providers use
-# the repository secret LLM_API_KEY.
+# the repository secret MED_API_KEY (or LLM_API_KEY).
 # Keys are never logged or committed.
 
 on:
@@ -58,7 +58,7 @@ jobs:
       - name: Run request
         if: steps.req.outputs.file != ''
         env:
-          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_API_KEY: ${{ secrets.MED_API_KEY || secrets.LLM_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PYTHONPATH: src:.
         run: python -m evals.run_request "${{ steps.req.outputs.file }}"

@@ -40,7 +40,25 @@ def _med_display(res: dict[str, Any]) -> str:
     return ""
 
 
-_COUNT_UNITS = {"tablet", "tablets", "tab", "tabs", "capsule", "capsules", "cap", "caps", "{tbl}", "{cap}"}
+_COUNT_UNITS = {
+    "tablet",
+    "tablets",
+    "tab",
+    "tabs",
+    "capsule",
+    "capsules",
+    "cap",
+    "caps",
+    "{tbl}",
+    "{cap}",
+    # German
+    "tablette",
+    "tabletten",
+    "kapsel",
+    "kapseln",
+    "stück",
+    "st",
+}
 
 
 def _dose(dosage: dict[str, Any], display: str) -> Dose | None:

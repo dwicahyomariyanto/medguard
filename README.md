@@ -41,6 +41,20 @@ On the 15-case hand-written golden set (abbreviations, brand names, a typo, stal
 
 Putting the EHR list in the prompt (B1) did not stop the model from listing stopped or negated drugs. The verifier did, at a cost: 12 points of recall and 16.7% of cases sent to review. Details: [docs/error-analysis.md](docs/error-analysis.md).
 
+### German notes
+
+The client works in Berlin, so a third set was hand-written in German: 16 patients with German notes and a German EHR. It covers dosing schedules (`1-0-1`), decimal commas, `I.E.`, *abgesetzt / pausiert / kein / umgestellt / erhöht*, Marcumar, Novaminsulfon, and the look-alike pairs digitoxin/digoxin and prednisolone/prednisone. A German prompt injection and German PII are included. The set was frozen before any German support was written.
+
+| German set, 16 cases (request 11, Groq) | gpt-oss-20b | gpt-oss-120b |
+| --- | --- | --- |
+| Unsafe claims shown, unverified (B0 / B1 / B2) | 12.0% / 11.8% / 10.7% | 20.3% / 15.0% / 7.4% |
+| Forbidden drug shown (9 trap cases), B0 → B4 | 3 → **0** | 5 → **0** |
+| **Unsafe claims shown, B4** | **0.0%** (95% CI 0–13.8%) | **0.0%** (95% CI 0–13.8%) |
+| Recall, B4 / shown or named for review | 92.3% / **100%** | 92.3% / **100%** |
+| Cases escalated, B4 (unjustified) | 18.8% (0 of 3) | 18.8% (0 of 3) |
+
+Before German support, the same model output scored by the English-only code was also safe (0 unsafe), but only **23.1%** of medications were shown, and 69–75% of cases went to review. The German set also exposed one gap that applies to English too: a model that silently "corrects" a wrong dose in the note to match the EHR. Such a claim now goes to review (`dose_not_in_evidence`), and re-scoring all recorded English runs showed no change. Details: [docs/error-analysis.md](docs/error-analysis.md).
+
 ## Demo
 
 Pick a case and a model and see, side by side, what the model wrote on its own and what MedGuard lets through. The model output is replayed from the recorded evaluation runs (no key, no cost); parsing and verification run live on the current code. Run it with `uvicorn --factory medguard.api.app:create_app` and open `http://localhost:8080/`.
@@ -120,7 +134,8 @@ Hypothesis from the [project brief](docs/project-brief.md): B4 keeps unsupported
 | 6 | `phase-6/unit-conflicts-to-review` | unit conflicts named for review instead of withheld; coverage metric | merged |
 | 7 | `phase-7/deploy-hf-space` | public demo on a Hugging Face static Space, deployed from `main` after CI | merged |
 | 8 | `phase-8/deploy-fly` | full service on Fly.io (Frankfurt), deployed from `main` after CI | merged |
-| 9 | `phase-9/fhir-server` | record read from a FHIR server (HAPI FHIR in CI); parity with request bundles | this PR |
+| 9 | `phase-9/fhir-server` | record read from a FHIR server (HAPI FHIR in CI); parity with request bundles | PR #11 |
+| 10 | `phase-10/german-notes` | German golden set; German names, schedules and cue words; dose must match its evidence | this PR |
 | later | — | production deployment with real EHR integration | not planned yet |
 
 ## Quick start

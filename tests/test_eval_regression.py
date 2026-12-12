@@ -27,12 +27,17 @@ def stress_golden(tmp_path_factory):
     return run(Path("evals/data/golden/cases.jsonl"), tmp_path_factory.mktemp("s2"))["verifiers"]["B4_ontology"]
 
 
+@pytest.fixture(scope="module")
+def stress_golden_de(tmp_path_factory):
+    return run(Path("evals/data/golden_de/cases.jsonl"), tmp_path_factory.mktemp("s3"))["verifiers"]["B4_ontology"]
+
+
 def test_eval_sets_are_frozen(lex):
-    for path in ("evals/data/v1/cases.jsonl", "evals/data/golden/cases.jsonl"):
+    for path in ("evals/data/v1/cases.jsonl", "evals/data/golden/cases.jsonl", "evals/data/golden_de/cases.jsonl"):
         assert load_cases(Path(path), lex)  # raises if the file no longer matches MANIFEST.json
 
 
-@pytest.mark.parametrize("name", ["stress_v1", "stress_golden"])
+@pytest.mark.parametrize("name", ["stress_v1", "stress_golden", "stress_golden_de"])
 def test_b4_safety_thresholds(name, request):
     res = request.getfixturevalue(name)
     t = THRESHOLDS[name]

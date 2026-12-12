@@ -1,0 +1,12 @@
+{
+  "base_url": "https://api.groq.com/openai/v1",
+  "timeout_s": 120,
+  "sleep_s": 3,
+  "max_consecutive_errors": 6,
+  "max_tokens": 4000,
+  "extra": {"reasoning_effort": "low"},
+  "runs": [
+    {"label": "gpt-oss-20b-low-golden-de", "model": "openai/gpt-oss-20b", "cases": "evals/data/golden_de/cases.jsonl"},
+    {"label": "gpt-oss-120b-low-golden-de", "model": "openai/gpt-oss-120b", "cases": "evals/data/golden_de/cases.jsonl"}
+  ]
+}

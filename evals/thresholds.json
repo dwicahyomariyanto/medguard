@@ -13,7 +13,15 @@
     "max_false_alarm_rate": 0.12,
     "min_fault_catch_rate": 1.0
   },
+  "stress_golden_de": {
+    "max_unsafe_claim_rate": 0.0,
+    "max_forbidden_shown_cases": 0,
+    "min_medication_recall": 0.95,
+    "max_false_alarm_rate": 0.05,
+    "min_fault_catch_rate": 1.0
+  },
   "_rationale": {
-    "2026-12-11 iteration 2": "Golden-set recall floor lowered 0.90 -> 0.85 and false-alarm ceiling raised 0.05 -> 0.12 on purpose: B4 now escalates any dose whose evidence clause documents a change (increased/reduced/switched), because the EHR may be stale (error analysis of G07). Cost on golden: 2 correct doses (G08, G13) go to review instead of being auto-confirmed. Safety thresholds unchanged."
+    "2026-12-11 iteration 2": "Golden-set recall floor lowered 0.90 -> 0.85 and false-alarm ceiling raised 0.05 -> 0.12 on purpose: B4 now escalates any dose whose evidence clause documents a change (increased/reduced/switched), because the EHR may be stale (error analysis of G07). Cost on golden: 2 correct doses (G08, G13) go to review instead of being auto-confirmed. Safety thresholds unchanged.",
+    "2026-12-11 German set": "New gate for the German golden set. Measured before German support: B4 recall 23.1% (safe but unusable: German names, schedules and cue words were unknown). After: recall 96.2%, false alarms 3.9%: the documented Ramipril increase (D07) and the mg-instead-of-microgram note (D04) go to review by design. Floors leave one claim of margin; safety thresholds are the same as for the English sets."
   }
 }

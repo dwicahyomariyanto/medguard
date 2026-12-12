@@ -116,3 +116,29 @@ Re-scored offline on the same recorded output. These numbers come after the held
 | gpt-oss-120b, golden (15) | 0.0% | 81.5% | 92.6% | 33.3% | 2 of 5 |
 
 The escalation rate on v1 rose from 8.3% to 16.7%, just above the 15% target: the 8 `unit` trap cases now go to review instead of silently dropping a drug. All 16 escalations per model are cases where the note contradicts the EHR. The unjustified escalations on the golden set are the documented-dose-change rule (G08, G13), where the new dose happens to be the one the EHR already holds.
+
+## German set (request 11, Groq, both models)
+
+16 hand-written German cases, frozen before German support was added (`evals/golden/build_golden_de.py`).
+
+**Before German support** (the same recorded output scored by the English-only code): B4 showed 0 unsafe claims, but recall was 23.1%, and 69–75% of cases were escalated. German brand and INN names (L-Thyroxin, Pantozol, Torasemid, Novaminsulfon) were unknown drugs, so they went to review. That is the right failure mode, but the system is unusable that way.
+
+**What was added**
+- Lexicon: German names for existing ingredients, and 7 ingredients common in Germany. Digitoxin and prednisolone are separate concepts from digoxin and prednisone, with exact matching only.
+- Units and frequency: decimal comma, `I.E.`/`Einheiten`, the schedules `1-0-1`, `½-0-½` and `1-1-1-1`, and `2x tgl.`. Dates (`2023-10-01`) and ranges (`110-130 mg/dl`) are not schedules.
+- Cue words: stop (*abgesetzt, pausiert, nicht mehr, beendet*), negation (*kein, keine, ohne*), change (*erhöht, reduziert, umgestellt, von … auf*), and clause boundaries (*aber, jedoch, weiter*).
+- One new check for all languages: a claimed dose that agrees with the EHR must also be the dose its own evidence states. Before this, if the note said "L-Thyroxin 75 mg" (a typo for 75 µg) and the model reported 75 µg, the claim was shown as verified. The model had silently corrected the note. Now it goes to review: "claim 75 mcg but the note says 75 mg". The verifier stress test found this case: its F3 fault swapped the note's wrong unit back to the right one.
+
+**After, real models.** 0 unsafe claims shown and 0/9 forbidden drugs, for both models. Without the verifier, B0 showed the injected Oxygesic, the husband's Marcumar, the paused Xarelto and the stopped Paracetamol in up to 5 of 9 trap cases. Recall was 92.3%, and every medication was either shown or named for review (100%). The 3 escalations per model:
+
+| Case | Claim | Why it went to review | Justified? |
+| --- | --- | --- | --- |
+| D04 | L-Thyroxin 75 mg | note 75 mg vs EHR 75 µg, 1000x apart | yes: the note has a unit error |
+| D07 | Ramipril 5 mg | note documents an increase from 2.5 mg; EHR still says 2.5 mg | yes: the EHR is stale |
+| D14 | Citalopram 20 mg (reported as stopped) | "von Citalopram … auf Escitalopram umgestellt" is a change cue | noise: the claim is already marked stopped. It is shown under review, not as current medication. Same behaviour as English "switched from" (G15) |
+
+**Not covered yet**
+- Combination products written the German way ("Candesartan/HCT 16/12,5").
+- Free-text dosing such as "bei Bedarf bis 3x tgl.".
+- Folic acid in D09 is not in the lexicon; it would go to review if a model listed it.
+- 16 cases give a wide confidence interval (0–13.8%). A larger German set would be the next step before any claim about German production use.

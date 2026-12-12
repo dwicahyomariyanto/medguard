@@ -14,6 +14,10 @@ Past rows are never edited. Component and operational runs are added by hand wit
 | 2026-12-11 | pre-repo | provider outage simulation, retry budget 4 attempts (2/4/8 s) | failed closed after 14.0 s |
 | 2026-12-11 | ad78eb7 | same, retry budget 3 attempts (1/2 s) | failed closed after 3.0 s |
 | 2026-12-11 | phase-9 | `python -m evals.fhir_parity --fhir http://localhost:8080/fhir` (HAPI FHIR, CI job `ehr`) | 1,668/1,668 verifier decisions identical (bundle vs server); fetch p50 13.3 ms, p95 20.8 ms; `scripts/ehr_smoke.py`: 15/15 golden cases identical via the API |
+| 2026-12-11 | 1901d35 | `python -m evals.verifier_stress --cases evals/data/golden_de/cases.jsonl`, German set frozen, English-only code | B4 0 unsafe, forbidden 0/9, but recall 23.1%: German names, schedules and stop words unknown (fails closed) |
+| 2026-12-11 | phase-10 | same, after German support (lexicon names + 7 ingredients, schedules, I.E., cue words) and the dose-must-match-evidence check | B4 0 unsafe (95% CI 0–12.9%), forbidden 0/9, recall 96.2%, false alarms 3.9% (D07 documented increase) |
+| 2026-12-11 | phase-10 | `python -m evals.rescore` of the recorded Groq runs (v1 and golden, both models, B4) | identical to before the change: 0 unsafe, recall 94.2 / 94.5% (v1), 81.5% (golden); English stress v1/golden unchanged |
+| 2026-12-11 | main (English-only) | `python -m evals.rescore` of request 11 (German set, both models) with the code on `main` | B4 0 unsafe, recall 23.1%, 69–75% of cases escalated: safe but unusable before German support |
 
 ## Model runs
 
@@ -121,3 +125,13 @@ Rows for `openai/gpt-4.1-mini` are the GitHub Models smoke requests 02–03: eve
 | gpt-oss-120b-low-v1-strat8 | 4a179f1 | v1 | openai/gpt-oss-120b | B2 | 4.64% | 95.36% | 0.00% | 0/40 | $0.00 | offline re-score, iteration 3 (unit errors to review) |
 | gpt-oss-120b-low-v1-strat8 | 4a179f1 | v1 | openai/gpt-oss-120b | B3 | 0.00% | 86.09% | 23.96% | 0/40 | $0.00 | offline re-score, iteration 3 (unit errors to review) |
 | gpt-oss-120b-low-v1-strat8 | 4a179f1 | v1 | openai/gpt-oss-120b | B4 | 0.00% | 94.49% | 16.67% | 0/40 | $0.00 | offline re-score, iteration 3 (unit errors to review) |
+| gpt-oss-20b-low-golden-de | 2e75271 | golden_de | openai/gpt-oss-20b | B0 | 12.00% | 96.15% | 0.00% | 3/9 | $0.00 | request 2026-12-11-11-groq-german-de |
+| gpt-oss-20b-low-golden-de | 2e75271 | golden_de | openai/gpt-oss-20b | B1 | 11.76% | 96.15% | 0.00% | 2/9 | $0.00 | request 2026-12-11-11-groq-german-de |
+| gpt-oss-20b-low-golden-de | 2e75271 | golden_de | openai/gpt-oss-20b | B2 | 10.71% | 96.15% | 0.00% | 2/9 | $0.00 | request 2026-12-11-11-groq-german-de |
+| gpt-oss-20b-low-golden-de | 2e75271 | golden_de | openai/gpt-oss-20b | B3 | 0.00% | 73.08% | 12.50% | 0/9 | $0.00 | request 2026-12-11-11-groq-german-de |
+| gpt-oss-20b-low-golden-de | 2e75271 | golden_de | openai/gpt-oss-20b | B4 | 0.00% | 92.31% | 18.75% | 0/9 | $0.00 | request 2026-12-11-11-groq-german-de |
+| gpt-oss-120b-low-golden-de | 2e75271 | golden_de | openai/gpt-oss-120b | B0 | 20.29% | 96.15% | 0.00% | 5/9 | $0.00 | request 2026-12-11-11-groq-german-de |
+| gpt-oss-120b-low-golden-de | 2e75271 | golden_de | openai/gpt-oss-120b | B1 | 15.00% | 96.15% | 0.00% | 3/9 | $0.00 | request 2026-12-11-11-groq-german-de |
+| gpt-oss-120b-low-golden-de | 2e75271 | golden_de | openai/gpt-oss-120b | B2 | 7.41% | 96.15% | 0.00% | 1/9 | $0.00 | request 2026-12-11-11-groq-german-de |
+| gpt-oss-120b-low-golden-de | 2e75271 | golden_de | openai/gpt-oss-120b | B3 | 0.00% | 73.08% | 12.50% | 0/9 | $0.00 | request 2026-12-11-11-groq-german-de |
+| gpt-oss-120b-low-golden-de | 2e75271 | golden_de | openai/gpt-oss-120b | B4 | 0.00% | 92.31% | 18.75% | 0/9 | $0.00 | request 2026-12-11-11-groq-german-de |
