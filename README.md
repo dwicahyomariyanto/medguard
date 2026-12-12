@@ -132,10 +132,11 @@ Hypothesis from the [project brief](docs/project-brief.md): B4 keeps unsupported
 | 4 | `phase-4/groq-eval` | final measurement with hosted models (Groq gpt-oss-20b, -120b) on frozen code | merged |
 | 5 | `phase-5/demo` | web demo: pick a case, see what the LLM wrote and what the verifier let through | merged |
 | 6 | `phase-6/unit-conflicts-to-review` | unit conflicts named for review instead of withheld; coverage metric | merged |
-| 7 | `phase-7/deploy-hf-space` | public demo on a Hugging Face static Space, deployed from `main` after CI | merged |
+| 7 | `phase-7/deploy-hf-space` | public demo on a Hugging Face static Space (retired 2026-12-12, replaced by Fly.io) | merged |
 | 8 | `phase-8/deploy-fly` | full service on Fly.io (Frankfurt), deployed from `main` after CI | merged |
-| 9 | `phase-9/fhir-server` | record read from a FHIR server (HAPI FHIR in CI); parity with request bundles | PR #11 |
-| 10 | `phase-10/german-notes` | German golden set; German names, schedules and cue words; dose must match its evidence | this PR |
+| 9 | `phase-9/fhir-server` | record read from a FHIR server (HAPI FHIR in CI); parity with request bundles | merged |
+| 10 | `phase-10/german-notes` | German golden set; German names, schedules and cue words; dose must match its evidence | merged |
+| 11 | `phase-11/fly-replaces-hf` | Fly.io is the one public address; Hugging Face deploy removed | merged |
 | later | — | production deployment with real EHR integration | not planned yet |
 
 ## Quick start
