@@ -34,6 +34,41 @@ jobs:
       - name: Dependency audit
         run: pip-audit --skip-editable
 
+  ehr:
+    # The same synthetic patients, read back from a real FHIR server (HAPI FHIR, R4).
+    # Fails if any verifier decision differs from the decision made on the request bundle.
+    runs-on: ubuntu-latest
+    needs: test
+    services:
+      hapi:
+        image: hapiproject/hapi:latest
+        ports: ["8080:8080"]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -e .
+      - name: Wait for HAPI FHIR
+        run: |
+          for i in $(seq 1 90); do
+            curl -fsS http://localhost:8080/fhir/metadata -o /tmp/cap.json && break; sleep 2
+          done
+          python -c "import json; c=json.load(open('/tmp/cap.json')); print(c['software']['name'], c['software'].get('version'), 'FHIR', c['fhirVersion'])" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: EHR parity (bundle vs FHIR server)
+        run: |
+          python -m evals.fhir_parity --fhir http://localhost:8080/fhir --out results/fhir_parity
+          cat results/fhir_parity/fhir_parity.md >> "$GITHUB_STEP_SUMMARY"
+      - name: API reads the record from the FHIR server
+        env:
+          FHIR_BASE_URL: http://localhost:8080/fhir
+          MEDGUARD_PSEUDONYM_KEY: ci-only
+          DATABASE_URL: sqlite:////tmp/ehr.db
+        run: python scripts/ehr_smoke.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: fhir-parity, path: results/fhir_parity/ }
+
   secrets:
     runs-on: ubuntu-latest
     permissions:
@@ -63,3 +98,15 @@ jobs:
         with: { image: "medguard:${{ github.sha }}", format: cyclonedx-json, output-file: sbom.cdx.json }
       - uses: actions/upload-artifact@v4
         with: { name: sbom, path: sbom.cdx.json }
+      - name: Fly.io variant starts and drops root (root-owned volume, like Fly mounts it)
+        run: |
+          docker build -q -f infra/Dockerfile --build-arg RUN_AS=root -t medguard-fly .
+          docker volume create mgdata
+          docker run -d --name mg -p 8080:8080 -v mgdata:/data \
+            -e MEDGUARD_DATA_DIR=/data -e DATABASE_URL=sqlite:////data/medguard.db medguard-fly
+          for i in $(seq 1 30); do curl -fsS localhost:8080/health && break; sleep 1; done
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/)" = "200"
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/v1/reviews)" = "401"
+          test "$(docker exec mg sh -c 'ps -o uid= -p 1 2>/dev/null || stat -c %u /proc/1' | tr -d ' ')" = "10001"
+          docker exec mg sh -c 'grep -q "NoNewPrivs:.*1" /proc/1/status && test -f /data/medguard.db'
+          docker rm -f mg

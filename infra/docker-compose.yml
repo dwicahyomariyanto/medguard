@@ -1,4 +1,5 @@
-# Local stack: API + Postgres.  docker compose -f infra/docker-compose.yml up --build
+# Local stack: API + Postgres + a FHIR server (HAPI FHIR) standing in for the EHR.
+# Load the synthetic patients: python scripts/load_fhir.py --fhir http://localhost:8081/fhir  docker compose -f infra/docker-compose.yml up --build
 services:
   db:
     image: postgres:16-alpine
@@ -12,6 +13,10 @@ services:
       interval: 5s
       retries: 10
 
+  hapi:
+    image: hapiproject/hapi:latest
+    ports: ["8081:8080"]
+
   api:
     build: { context: .., dockerfile: infra/Dockerfile }
     depends_on: { db: { condition: service_healthy } }
@@ -20,6 +25,8 @@ services:
       DATABASE_URL: postgresql+psycopg://medguard:${POSTGRES_PASSWORD:-local-dev-only}@db:5432/medguard
       MEDGUARD_MODEL: ${MEDGUARD_MODEL:-rules:extractor}
       MEDGUARD_VARIANT: ${MEDGUARD_VARIANT:-B4}
+      FHIR_BASE_URL: http://hapi:8080/fhir   # requests may omit the bundle; the record is read from here
+      FHIR_ALLOW_HTTP: "1"                   # private compose network only; use https + FHIR_TOKEN elsewhere
       MEDGUARD_API_KEYS: "@/run/secrets/api_keys"
       MEDGUARD_PSEUDONYM_KEY: ${MEDGUARD_PSEUDONYM_KEY:-local-dev-only-change-me}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
