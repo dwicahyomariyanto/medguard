@@ -1,0 +1,84 @@
+name: deploy (Fly.io)
+
+# Deploys the full service (API, review UI, demo) to Fly.io, region fra (Frankfurt),
+# after CI passes on main. Needs one repository secret:
+#   FLY_API_TOKEN (or FLY_API_KEY)  an org token (`fly tokens create org`), so the workflow can create the app once.
+# Optional repository variables:
+#   FLY_APP        app name (default: medguard-<repo owner>) -> https://<FLY_APP>.fly.dev
+#   MEDGUARD_MODEL extractor behind /v1/summaries (default rules:extractor, no LLM key needed)
+# Optional secret:
+#   MEDGUARD_API_KEYS  JSON of SHA-256 key hashes (scripts/make_api_key.py). Without it every
+#                      /v1/* endpoint answers 401 and only the public demo is usable.
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-fly
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN || secrets.FLY_API_KEY }}
+      APP: ${{ vars.FLY_APP || format('medguard-{0}', github.repository_owner) }}
+      MODEL: ${{ vars.MEDGUARD_MODEL || 'rules:extractor' }}
+      COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - name: Skip when Fly.io is not configured
+        id: cfg
+        run: |
+          if [ -z "$FLY_API_TOKEN" ]; then
+            echo "FLY_API_TOKEN is not set; nothing deployed." >> "$GITHUB_STEP_SUMMARY"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v5
+        if: steps.cfg.outputs.ok == 'true'
+        with: { ref: "${{ env.COMMIT }}" }
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+        if: steps.cfg.outputs.ok == 'true'
+      - name: Create the app on first run
+        if: steps.cfg.outputs.ok == 'true'
+        run: |
+          APP=$(echo "$APP" | tr '[:upper:]' '[:lower:]')
+          echo "APP=$APP" >> "$GITHUB_ENV"
+          flyctl status --app "$APP" >/dev/null 2>&1 || flyctl apps create "$APP" --org personal
+      - name: Secrets (never printed)
+        if: steps.cfg.outputs.ok == 'true'
+        env:
+          API_KEYS: ${{ secrets.MEDGUARD_API_KEYS }}
+        run: |
+          have=$(flyctl secrets list --app "$APP" --json | python3 -c 'import json,sys; print(" ".join(s["Name"] if "Name" in s else s["name"] for s in json.load(sys.stdin)))')
+          case " $have " in
+            *" MEDGUARD_PSEUDONYM_KEY "*) ;;
+            *) python3 -c 'import secrets; print("MEDGUARD_PSEUDONYM_KEY=" + secrets.token_hex(32))' \
+                 | flyctl secrets import --stage --app "$APP" ;;
+          esac
+          if [ -n "$API_KEYS" ]; then
+            printf 'MEDGUARD_API_KEYS=%s\n' "$(printf '%s' "$API_KEYS" | tr -d '\n')" | flyctl secrets import --stage --app "$APP"
+          fi
+      - name: Deploy
+        if: steps.cfg.outputs.ok == 'true'
+        run: |
+          flyctl deploy --remote-only --app "$APP" --ha=false --wait-timeout 300 \
+            --env MEDGUARD_MODEL="$MODEL" --env MEDGUARD_COMMIT="$COMMIT" \
+            --label org.opencontainers.image.revision="$COMMIT"
+      - name: Smoke test
+        if: steps.cfg.outputs.ok == 'true'
+        run: |
+          URL="https://$APP.fly.dev"
+          for i in $(seq 1 20); do curl -fsS "$URL/health" && break; sleep 3; done
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$URL/")" = "200"
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$URL/demo/api/cases")" = "200"
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$URL/v1/reviews")" = "401"
+          echo "Deployed $COMMIT to $URL" >> "$GITHUB_STEP_SUMMARY"

@@ -51,7 +51,9 @@ More: [prompt injection in a portal message](docs/img/demo-injection.png).
 
 ## Deployment
 
-The public demo runs on a Hugging Face **static** Space (Docker Spaces on free hardware need a PRO subscription). After CI passes on `main`, `.github/workflows/deploy-hf-space.yml` runs `scripts/build_static_demo.py`: every case × model result is computed by that commit's code, the same replay and verification the live API runs, and published with the page; the commit is shown on the page. The only setting is the repository secret `DEPLOY_API_KEY` (a Hugging Face write token). The API itself is not hosted there. A production deployment (Cloud Run in `europe-west3`, Postgres, keys from Secret Manager) is prepared in `.github/workflows/deploy-cloudrun.yml` and runs only when triggered by hand.
+The service (API, review UI, demo) is deployed to **Fly.io** in Frankfurt by `.github/workflows/deploy-fly.yml` after CI passes on `main`: one small machine that stops when idle, and a volume that keeps the audit log. It needs the repository secret `FLY_API_TOKEN` (or `FLY_API_KEY`); until that is set the workflow does nothing. `/v1/*` answers 401 unless API key hashes are set in the secret `MEDGUARD_API_KEYS` (see the runbook). Choice and sizing: [`docs/DECISIONS.md`](docs/DECISIONS.md) D4.
+
+A mirror of the demo runs on a Hugging Face **static** Space: https://huggingface.co/spaces/dwicahyom16/medguard (Docker Spaces on free hardware need a PRO subscription, so the Space is static). After CI passes on `main`, `.github/workflows/deploy-hf-space.yml` runs `scripts/build_static_demo.py`: every case × model result is computed by that commit's code, the same replay and verification the live API runs, and published with the page; the commit is shown on the page. The only setting is the repository secret `DEPLOY_API_KEY` (a Hugging Face write token). The API itself is not hosted there. A Cloud Run deployment (`europe-west3`, Postgres, keys from Secret Manager) is also prepared in `.github/workflows/deploy-cloudrun.yml` and runs only when triggered by hand.
 
 ## How it works
 
@@ -109,7 +111,8 @@ Hypothesis from the [project brief](docs/project-brief.md): B4 keeps unsupported
 | 5 | `phase-5/demo` | web demo: pick a case, see what the LLM wrote and what the verifier let through | merged |
 | 6 | `phase-6/unit-conflicts-to-review` | unit conflicts named for review instead of withheld; coverage metric | merged |
 | 7 | `phase-7/deploy-hf-space` | public demo on a Hugging Face static Space, deployed from `main` after CI | merged |
-| later | — | production deployment with real EHR integration (Cloud Run, EU region; workflow ready, manual) | not planned yet |
+| 8 | `phase-8/deploy-fly` | full service on Fly.io (Frankfurt), deployed from `main` after CI | this PR |
+| later | — | production deployment with real EHR integration | not planned yet |
 
 ## Quick start
 
@@ -146,7 +149,7 @@ B2, B3 and B4 share one extraction call per case, so the verifiers are compared 
 | `src/medguard/rbac.py`, `store.py`, `redact.py`, `service.py`, `api/` | access control, audit log, PII redaction, FastAPI service, review UI |
 | `evals/` | frozen eval sets (SHA-256 manifests), generators, harness, stress test, thresholds |
 | `docs/` | brief, experiment log, error analysis, OWASP mapping, GDPR note, threat model, runbook, postmortem |
-| `infra/`, `.github/workflows/` | Dockerfile, compose (API + Postgres), CI; Cloud Run deploy (EU region, manual trigger, not deployed yet) |
+| `infra/`, `.github/workflows/` | Dockerfile, compose (API + Postgres), CI; Fly.io deploy (`fly.toml`, Frankfurt); Cloud Run deploy (manual trigger, not used) |
 
 ## Limits
 

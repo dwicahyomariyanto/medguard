@@ -5,6 +5,7 @@
 | D1 | Models and provider for the LLM evaluation | Decided 2026-12-11 |
 | D2 | Repository first, deployment later | Decided 2026-12-11 (maintainer) |
 | D3 | Synthetic patient data only in the repository | Decided 2026-12-11 |
+| D4 | Hosting: Fly.io for the service, Hugging Face static Space for the demo | Decided 2026-12-11 (maintainer) |
 
 ## D1: Models and provider
 
@@ -25,3 +26,15 @@ All phases are delivered as pull requests with measured results. The Dockerfile 
 ## D3: Synthetic data only
 
 The repository holds only fictional patients (generated v1 set, hand-written golden set). Real de-identified notes (MIMIC-IV-Note) would need credentialed PhysioNet access, a data use agreement that forbids sharing, and a local model or zero-retention provider; only aggregate metrics could be published.
+
+## D4: Hosting
+
+**Decision:** the full service (API, review UI, demo) runs on Fly.io in `fra` (Frankfurt). The Hugging Face static Space stays as a mirror of the demo.
+
+| Option | For | Against | Outcome |
+| --- | --- | --- | --- |
+| Hugging Face Docker Space | free until late 2026 | now needs PRO on free CPU (HTTP 402, 2026-12-11) | Replaced by a static Space (demo only) |
+| Fly.io | runs the existing Docker image unchanged; EU region; a volume keeps the audit log; machines stop when idle; Free plan covers $5 of usage a month | needs a Fly account | **Chosen** for the service |
+| Cloud Run | EU region, scales to zero, Secret Manager | GCP project, Workload Identity setup, billing account | Workflow kept, manual |
+
+Sizing: one `shared-cpu-1x` machine with 512 MB, stopped when idle, and a 1 GB volume for SQLite. One machine is required while the database is SQLite on a volume; moving to Postgres (already supported through `DATABASE_URL`) lifts that. The image runs as root only long enough to give the volume to uid 10001, then drops all privileges (`infra/docker-entrypoint.sh`); CI checks this on every push.
