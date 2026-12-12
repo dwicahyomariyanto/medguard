@@ -5,7 +5,7 @@
 | D1 | Models and provider for the LLM evaluation | Decided 2026-12-11 |
 | D2 | Repository first, deployment later | Decided 2026-12-11 (maintainer) |
 | D3 | Synthetic patient data only in the repository | Decided 2026-12-11 |
-| D4 | Hosting: Fly.io for the service, Hugging Face static Space for the demo | Decided 2026-12-11 (maintainer) |
+| D4 | Hosting: Fly.io (service and public demo) | Decided 2026-12-11, HF Space retired 2026-12-12 (maintainer) |
 
 ## D1: Models and provider
 
@@ -29,11 +29,11 @@ The repository holds only fictional patients (generated v1 set, hand-written gol
 
 ## D4: Hosting
 
-**Decision:** the full service (API, review UI, demo) runs on Fly.io in `fra` (Frankfurt). The Hugging Face static Space stays as a mirror of the demo.
+**Decision:** the full service (API, review UI, demo) runs on Fly.io in `fra` (Frankfurt): https://medguard-dwicahyomariyanto.fly.dev, live since 2026-12-12. The Hugging Face static Space was retired the same day: one public address, and the demo's checks run live on the server instead of being computed at build time.
 
 | Option | For | Against | Outcome |
 | --- | --- | --- | --- |
-| Hugging Face Docker Space | free until late 2026 | now needs PRO on free CPU (HTTP 402, 2026-12-11) | Replaced by a static Space (demo only) |
+| Hugging Face Docker Space | free until late 2026 | now needs PRO on free CPU (HTTP 402, 2026-12-11) | Replaced by a static Space (demo only), retired 2026-12-12 |
 | Fly.io | runs the existing Docker image unchanged; EU region; a volume keeps the audit log; machines stop when idle; Free plan covers $5 of usage a month | needs a Fly account | **Chosen** for the service |
 | Cloud Run | EU region, scales to zero, Secret Manager | GCP project, Workload Identity setup, billing account | Workflow kept, manual |
 

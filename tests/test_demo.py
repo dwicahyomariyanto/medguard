@@ -62,14 +62,3 @@ def test_demo_page_renders_text_only(client):
 
 def test_api_endpoints_still_require_keys(client):
     assert client.get("/v1/reviews").status_code == 401
-
-
-def test_static_build_writes_every_case_and_flags_static_mode(tmp_path):
-    from scripts.build_static_demo import build
-
-    n = build(tmp_path / "site", "abcdef1234")
-    assert n == sum(len(c["models"]) for c in demo.list_cases())
-    html = (tmp_path / "site/index.html").read_text()
-    assert 'window.MEDGUARD_STATIC = {"commit": "abcdef1"}' in html
-    assert "sdk: static" in (tmp_path / "site/README.md").read_text()
-    assert len(list((tmp_path / "site/data/runs").glob("*.json"))) == n

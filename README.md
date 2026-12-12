@@ -57,7 +57,7 @@ Before German support, the same model output scored by the English-only code was
 
 ## Demo
 
-Pick a case and a model and see, side by side, what the model wrote on its own and what MedGuard lets through. The model output is replayed from the recorded evaluation runs (no key, no cost); parsing and verification run live on the current code. Run it with `uvicorn --factory medguard.api.app:create_app` and open `http://localhost:8080/`.
+**Live: https://medguard-dwicahyomariyanto.fly.dev** (the machine stops when idle, so the first load can take a few seconds). Pick a case and a model and see, side by side, what the model wrote on its own and what MedGuard lets through. The model output is replayed from the recorded evaluation runs (no key, no cost); parsing and verification run live on the current code. Run it with `uvicorn --factory medguard.api.app:create_app` and open `http://localhost:8080/`.
 
 ![gpt-oss-20b copies a 1000x unit error from the note; MedGuard withholds it](docs/img/demo-unit-error.png)
 
@@ -73,9 +73,9 @@ Locally: `docker compose -f infra/docker-compose.yml up -d hapi`, then `python s
 
 ## Deployment
 
-The service (API, review UI, demo) is deployed to **Fly.io** in Frankfurt by `.github/workflows/deploy-fly.yml` after CI passes on `main`: one small machine that stops when idle, and a volume that keeps the audit log. It needs the repository secret `FLY_API_TOKEN` (or `FLY_API_KEY`); until that is set the workflow does nothing. `/v1/*` answers 401 unless API key hashes are set in the secret `MEDGUARD_API_KEYS` (see the runbook). Choice and sizing: [`docs/DECISIONS.md`](docs/DECISIONS.md) D4.
+The service (API, review UI, demo) runs on **Fly.io** in Frankfurt: **https://medguard-dwicahyomariyanto.fly.dev**. It is deployed by `.github/workflows/deploy-fly.yml` after CI passes on `main`: one small machine that stops when idle, and a volume that keeps the audit log. It needs the repository secret `FLY_API_TOKEN` (or `FLY_API_KEY`); until that is set the workflow does nothing. `/v1/*` answers 401 unless API key hashes are set in the secret `MEDGUARD_API_KEYS` (see the runbook). Choice and sizing: [`docs/DECISIONS.md`](docs/DECISIONS.md) D4.
 
-A mirror of the demo runs on a Hugging Face **static** Space: https://huggingface.co/spaces/dwicahyom16/medguard (Docker Spaces on free hardware need a PRO subscription, so the Space is static). After CI passes on `main`, `.github/workflows/deploy-hf-space.yml` runs `scripts/build_static_demo.py`: every case × model result is computed by that commit's code, the same replay and verification the live API runs, and published with the page; the commit is shown on the page. The only setting is the repository secret `DEPLOY_API_KEY` (a Hugging Face write token). The API itself is not hosted there. A Cloud Run deployment (`europe-west3`, Postgres, keys from Secret Manager) is also prepared in `.github/workflows/deploy-cloudrun.yml` and runs only when triggered by hand.
+A Cloud Run deployment (`europe-west3`, Postgres, keys from Secret Manager) is also prepared in `.github/workflows/deploy-cloudrun.yml` and runs only when triggered by hand. Until 2026-12-12 the demo also ran on a Hugging Face static Space; Fly.io replaced it (D4).
 
 ## How it works
 
