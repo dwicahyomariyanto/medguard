@@ -65,7 +65,7 @@ Before German support, the same model output scored by the English-only code was
 
 ## Demo
 
-**Live: https://medguard-dwicahyomariyanto.fly.dev** (the machine stops when idle, so the first load can take a few seconds). Pick a case and a model and see, side by side, what the model wrote on its own and what MedGuard lets through. The model output is replayed from the recorded evaluation runs (no key, no cost); parsing and verification run live on the current code. Run it with `uvicorn --factory medguard.api.app:create_app` and open `http://localhost:8080/`.
+Pick a case and a model and see, side by side, what the model wrote on its own and what MedGuard lets through. The model output is replayed from the recorded evaluation runs (no key, no cost); parsing and verification run live on the current code. Run it locally with `uvicorn --factory medguard.api.app:create_app` and open `http://localhost:8080/` (no hosted copy runs at the moment; see Deployment).
 
 ![gpt-oss-20b copies a 1000x unit error from the note; MedGuard withholds it](docs/img/demo-unit-error.png)
 
@@ -81,9 +81,9 @@ Locally: `docker compose -f infra/docker-compose.yml up -d hapi`, then `python s
 
 ## Deployment
 
-The service (API, review UI, demo) runs on **Fly.io** in Frankfurt: **https://medguard-dwicahyomariyanto.fly.dev**. It is deployed by `.github/workflows/deploy-fly.yml` after CI passes on `main`: one small machine that stops when idle, and a volume that keeps the audit log. It needs the repository secret `FLY_API_TOKEN` (or `FLY_API_KEY`); until that is set the workflow does nothing. `/v1/*` answers 401 unless API key hashes are set in the secret `MEDGUARD_API_KEYS` (see the runbook). Choice and sizing: [`docs/DECISIONS.md`](docs/DECISIONS.md) D4.
+No public copy runs at the moment. From 2026-12-11 to 2026-12-14 the whole service (API, review UI, demo) ran on **Fly.io** in Frankfurt, deployed automatically after CI on `main`; it was then switched off by the maintainer. The setup is kept so it can be brought back: `fly.toml` (one small machine that stops when idle, a volume for the audit log) and `infra/docker-entrypoint.sh`; `fly deploy` from the repository root starts it again. `/v1/*` answers 401 unless API key hashes are set in `MEDGUARD_API_KEYS` (see the runbook). Choice and sizing: [`docs/DECISIONS.md`](docs/DECISIONS.md) D4.
 
-A Cloud Run deployment (`europe-west3`, Postgres, keys from Secret Manager) is also prepared in `.github/workflows/deploy-cloudrun.yml` and runs only when triggered by hand. Until 2026-12-12 the demo also ran on a Hugging Face static Space; Fly.io replaced it (D4).
+A Cloud Run deployment (`europe-west3`, Postgres, keys from Secret Manager) is also prepared in `.github/workflows/deploy-cloudrun.yml` and runs only when triggered by hand. Until 2026-12-12 the demo also ran on a Hugging Face static Space.
 
 ## How it works
 
@@ -145,6 +145,7 @@ Hypothesis from the [project brief](docs/project-brief.md): B4 keeps unsupported
 | 9 | `phase-9/fhir-server` | record read from a FHIR server (HAPI FHIR in CI); parity with request bundles | merged |
 | 10 | `phase-10/german-notes` | German golden set; German names, schedules and cue words; dose must match its evidence | merged |
 | 11 | `phase-11/fly-replaces-hf` | Fly.io is the one public address; Hugging Face deploy removed | merged |
+| 12 | `retire-fly` | Fly.io deployment switched off (automatic deploy removed, `fly.toml` kept) | this PR |
 | later | — | production deployment with real EHR integration | not planned yet |
 
 ## Quick start
@@ -182,7 +183,7 @@ B2, B3 and B4 share one extraction call per case, so the verifiers are compared 
 | `src/medguard/rbac.py`, `store.py`, `redact.py`, `service.py`, `api/` | access control, audit log, PII redaction, FastAPI service, review UI |
 | `evals/` | frozen eval sets (SHA-256 manifests), generators, harness, stress test, thresholds |
 | `docs/` | brief, experiment log, error analysis, OWASP mapping, GDPR note, threat model, runbook, postmortem |
-| `infra/`, `.github/workflows/` | Dockerfile, compose (API + Postgres), CI; Fly.io deploy (`fly.toml`, Frankfurt); Cloud Run deploy (manual trigger, not used) |
+| `infra/`, `.github/workflows/` | Dockerfile, compose (API + Postgres), CI; Fly.io config (`fly.toml`, Frankfurt; not deployed); Cloud Run deploy (manual trigger, not used) |
 
 ## Limits
 
