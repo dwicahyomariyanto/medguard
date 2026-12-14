@@ -5,7 +5,7 @@
 | D1 | Models and provider for the LLM evaluation | Decided 2026-12-11 |
 | D2 | Repository first, deployment later | Decided 2026-12-11 (maintainer) |
 | D3 | Synthetic patient data only in the repository | Decided 2026-12-11 |
-| D4 | Hosting: Fly.io (service and public demo) | Decided 2026-12-11, HF Space retired 2026-12-12 (maintainer) |
+| D4 | Hosting: Fly.io (service and public demo) | Decided 2026-12-11, HF Space retired 2026-12-12, Fly.io switched off 2026-12-14 (maintainer) |
 
 ## D1: Models and provider
 
@@ -38,3 +38,5 @@ The repository holds only fictional patients (generated v1 set, hand-written gol
 | Cloud Run | EU region, scales to zero, Secret Manager | GCP project, Workload Identity setup, billing account | Workflow kept, manual |
 
 Sizing: one `shared-cpu-1x` machine with 512 MB, stopped when idle, and a 1 GB volume for SQLite. One machine is required while the database is SQLite on a volume; moving to Postgres (already supported through `DATABASE_URL`) lifts that. The image runs as root only long enough to give the volume to uid 10001, then drops all privileges (`infra/docker-entrypoint.sh`); CI checks this on every push.
+
+**Update 2026-12-14:** the maintainer no longer needs a hosted copy. The automatic deploy (`deploy-fly.yml`) was removed and the Fly.io app is deleted by the maintainer. `fly.toml` and the entrypoint stay, so `fly deploy` brings the service back unchanged.

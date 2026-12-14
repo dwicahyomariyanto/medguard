@@ -30,11 +30,13 @@
 | Update the drug lexicon | `python scripts/build_rxnorm_lexicon.py --zip <release.zip>`, review the generated report, open a PR; CI re-runs the safety gate |
 | Change the model or prompt | Run `evals.run_eval` on v1 and golden with `--record`, add rows to the experiment log, open a PR |
 
-## Fly.io
+## Fly.io (switched off 2026-12-14)
+
+No app runs on Fly.io now. To bring it back: `fly launch --no-deploy --copy-config` (or `fly apps create`), then `fly deploy --ha=false`.
 
 | Task | How |
 | --- | --- |
-| Deploy | Automatic after CI passes on `main` (`deploy-fly.yml`); by hand: Actions → "deploy (Fly.io)" → Run workflow |
+| Deploy | By hand: `fly deploy --ha=false` (the automatic workflow was removed) |
 | Logs | `fly logs --app <FLY_APP>` |
 | Roll back | `fly releases --app <FLY_APP>`, then `fly deploy --image <previous image>`; or revert the PR on `main` |
 | Verify the audit chain | `GET /v1/audit/verify` with an auditor key |
